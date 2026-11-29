@@ -1,0 +1,50 @@
+2026-11-29 16:09:26 INFO  ========================================================================
+2026-11-29 16:09:26 INFO  Nieuwe import: min-year=2022 init=True skip-staging=False data-dir=C:\Users\raspe\imdb-filmdatabank\data
+2026-11-29 16:09:26 INFO  Verbonden met databank 'imdb' op localhost als imdb_owner
+2026-11-29 16:09:26 INFO  START bestanden_controleren
+2026-11-29 16:09:26 INFO  OK    bestanden_controleren               4 rijen       0.0 s
+2026-11-29 16:09:26 INFO  START schema_aanmaken
+2026-11-29 16:09:26 INFO  OK    schema_aanmaken                     - rijen       0.1 s
+2026-11-29 16:09:26 INFO  START stg_title_basics
+2026-11-29 16:09:37 INFO  OK    stg_title_basics           13.011.112 rijen      10.8 s
+2026-11-29 16:09:37 INFO  START stg_title_ratings
+2026-11-29 16:09:37 INFO  OK    stg_title_ratings           1.737.692 rijen       0.5 s
+2026-11-29 16:09:37 INFO  START stg_name_basics
+2026-11-29 16:09:50 INFO  OK    stg_name_basics            15.851.937 rijen      13.1 s
+2026-11-29 16:09:50 INFO  START stg_title_principals
+2026-11-29 16:11:01 INFO  OK    stg_title_principals      103.072.950 rijen      70.8 s
+2026-11-29 16:11:01 INFO  START doeltabellen_legen
+2026-11-29 16:11:06 INFO  OK    doeltabellen_legen                  - rijen       5.5 s
+2026-11-29 16:11:06 INFO  START subset_films
+2026-11-29 16:11:22 INFO  OK    subset_films                  105.630 rijen      16.1 s
+2026-11-29 16:11:22 INFO  START title
+2026-11-29 16:11:25 INFO  OK    title                         105.630 rijen       2.5 s
+2026-11-29 16:11:25 INFO  START rating
+2026-11-29 16:11:27 INFO  OK    rating                         53.783 rijen       2.1 s
+2026-11-29 16:11:27 INFO  START genre
+2026-11-29 16:11:27 INFO  OK    genre                              27 rijen       0.1 s
+2026-11-29 16:11:27 INFO  START title_genre
+2026-11-29 16:11:29 INFO  OK    title_genre                   146.639 rijen       1.7 s
+2026-11-29 16:11:29 INFO  START principals_subset
+2026-11-29 16:12:07 INFO  OK    principals_subset           1.338.596 rijen      38.5 s
+2026-11-29 16:12:07 INFO  START person
+2026-11-29 16:12:24 INFO  OK    person                        661.130 rijen      17.0 s
+2026-11-29 16:12:24 INFO  START profession
+2026-11-29 16:12:29 INFO  OK    profession                         46 rijen       4.3 s
+2026-11-29 16:12:29 INFO  START person_profession
+2026-11-29 16:12:45 INFO  OK    person_profession           1.182.941 rijen      16.3 s
+2026-11-29 16:12:45 INFO  START role_category
+2026-11-29 16:12:45 INFO  OK    role_category                      13 rijen       0.2 s
+2026-11-29 16:12:45 INFO  START title_principal
+2026-11-29 16:13:08 INFO  OK    title_principal             1.337.964 rijen      22.6 s
+2026-11-29 16:13:08 INFO  START controles
+2026-11-29 16:13:09 INFO    info: films zonder rating                                  51847
+2026-11-29 16:13:09 INFO    info: films zonder genre                                   4980
+2026-11-29 16:13:09 INFO    info: films zonder principals                              1625
+2026-11-29 16:13:09 INFO    info: principals weggevallen (persoon niet in name.basics) 632
+2026-11-29 16:13:09 INFO    info: principals weggevallen (totaal)                      632
+2026-11-29 16:13:09 INFO    alle harde controles geslaagd
+2026-11-29 16:13:09 INFO  OK    controles                           - rijen       1.1 s
+2026-11-29 16:13:09 INFO  START analyze
+2026-11-29 16:13:10 INFO  OK    analyze                             - rijen       0.6 s
+2026-11-29 16:13:10 INFO  Import geslaagd in 223.9 s
