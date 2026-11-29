@@ -1,0 +1,9 @@
+tconst	titleType	primaryTitle	originalTitle	isAdult	startYear	endYear	runtimeMinutes	genres
+tt0000001	movie	Film Een	Film Een	0	2010	\N	120	Drama,Comedy
+tt0000002	movie	Film Twee	Film Deux	0	2015	\N	95	Action
+tt0000002	movie	Film Twee (dubbel)	Film Deux	0	2015	\N	95	Action
+tt0000003	movie	Oude Film	Oude Film	0	1990	\N	80	Drama
+tt0000004	tvSeries	Een Serie	Een Serie	0	2012	2014	45	Drama
+tt0000005	movie	Kapot Jaar	Kapot Jaar	0	20x5	\N	100	Drama
+tt0000006	movie	Film Drie \ Deel 1	Film Drie \ Deel 1	0	2020	\N	abc	\N
+tt0000007	movie	Film Vier	Film Vier	1	2021	\N	0	Horror

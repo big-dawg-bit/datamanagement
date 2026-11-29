@@ -1,0 +1,8 @@
+nconst	primaryName	birthYear	deathYear	primaryProfession	knownForTitles
+nm0000001	Anna Actrice	1980	\N	actress,producer	tt0000001,tt0000006
+nm0000002	Bert Regisseur	19x0	\N	director,writer	tt0000001
+nm0000003	Carl Acteur	1970	2020	actor	tt0000001,tt0000002
+nm0000003	Carl Acteur	1970	2020	actor	tt0000001,tt0000002
+nm0000004	Dora Niemand	1990	\N	actress	\N
+nm0000005	Eva Oud	1950	\N	actress	tt0000003
+nm0000006	1\2 Orkest	\N	\N	composer	tt0000007
