@@ -39,7 +39,11 @@ Ten tables: title, rating, rating_audit, genre, title_genre, person, profession,
 - At the end of a card: update "Current state" below and list which checklist items of the card are done.
 
 ## Current state
-Project setup only (2026-11-29). Nothing is built yet.
-- Exists: git repository, .gitignore (.env, data/, import.log, __pycache__/, vendor/, node_modules/), this CLAUDE.md, and the empty folders data/, results/, tests/, docs/.
-- Does not exist yet: 01_schema.sql to 06_search.sql, import_imdb.py, .env, any UITLEG file, the Laravel site.
-- No database has been created and no IMDb files have been downloaded. Nothing has been run or measured.
+Cards 3, 4 and 5 done (2026-11-29): schema, importer and first import. Next: card 6 (indexes and execution plans).
+- Database: local PostgreSQL 17.12, databases `imdb` and `imdb_test` (UTF8), owner role `imdb_owner` (not a superuser). `.env` holds IMDB_DSN; `.env.example` shows the format.
+- Data: title.basics, title.ratings, name.basics and title.principals (IMDb export of 2026-11-29) in data/. title.akas is not downloaded yet (needed for card 10).
+- `imdb` holds the subset --min-year 2000: 391,307 films, 1,811,131 persons, 4,921,435 title_principal rows; target tables 834 MB, staging 10 GB. ANALYZE has run. Only PK/UNIQUE indexes exist: the baseline for card 6.
+- Built: 01_schema.sql, import_imdb.py, tests/test_import.py + tests/fixtures/ (mini dataset, run against imdb_test), tests/verify_import.sql, tests/table_sizes.sql, tests/psql.py (starts psql with the connection from .env), docs/UITLEG_schema.md, docs/UITLEG_import.md, .gitattributes (*.tsv stays LF).
+- Results in results/: test output, logs of both imports, verification and table sizes.
+- Run order: `python import_imdb.py --init --min-year 2000` on an empty database (or `--skip-staging` to change the subset), then 02 to 06.
+- Does not exist yet: 02_indexes.sql to 06_search.sql, the Laravel site. No performance measurements yet.
