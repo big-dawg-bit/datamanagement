@@ -1,0 +1,2 @@
+# Testbestanden in IMDb-formaat: altijd LF-regeleinden, ook op Windows.
+*.tsv text eol=lf
