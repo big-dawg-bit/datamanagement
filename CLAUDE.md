@@ -36,6 +36,7 @@ Ten tables: title, rating, rating_audit, genre, title_genre, person, profession,
 - Ask before anything destructive: DROP DATABASE, deleting files, or re-running a full import.
 - Measurements: run ANALYZE first, run every query at least 3 times, and save the raw EXPLAIN (ANALYZE, BUFFERS) output in results/. Never invent or estimate a number.
 - Commit after every finished step, not once per card: one commit per step with a clear Dutch message, and push after every commit. Check with git status that .env and data/ are not included.
+- Commit messages never contain a Co-Authored-By trailer.
 - At the end of a card: update "Current state" below and list which checklist items of the card are done.
 
 ## Current state
