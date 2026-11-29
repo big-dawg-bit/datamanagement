@@ -1,0 +1,243 @@
+
+== Ronde 1: --init ==
+2026-11-29 16:13:26 INFO  ========================================================================
+2026-11-29 16:13:26 INFO  Nieuwe import: min-year=2000 init=True skip-staging=False data-dir=C:\Users\raspe\AppData\Local\Temp\tmpb1d0o0ij
+2026-11-29 16:13:26 INFO  Verbonden met databank 'imdb_test' op localhost als imdb_owner
+2026-11-29 16:13:26 INFO  START bestanden_controleren
+2026-11-29 16:13:26 INFO  OK    bestanden_controleren               4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START schema_aanmaken
+2026-11-29 16:13:26 INFO  OK    schema_aanmaken                     - rijen       0.1 s
+2026-11-29 16:13:26 INFO  START stg_title_basics
+2026-11-29 16:13:26 INFO  OK    stg_title_basics                    8 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START stg_title_ratings
+2026-11-29 16:13:26 INFO  OK    stg_title_ratings                   4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START stg_name_basics
+2026-11-29 16:13:26 INFO  OK    stg_name_basics                     7 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START stg_title_principals
+2026-11-29 16:13:26 INFO  OK    stg_title_principals               12 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START doeltabellen_legen
+2026-11-29 16:13:26 INFO  OK    doeltabellen_legen                  - rijen       0.0 s
+2026-11-29 16:13:26 INFO  START subset_films
+2026-11-29 16:13:26 INFO  OK    subset_films                        4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START title
+2026-11-29 16:13:26 INFO  OK    title                               4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START rating
+2026-11-29 16:13:26 INFO  OK    rating                              2 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START genre
+2026-11-29 16:13:26 INFO  OK    genre                               4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START title_genre
+2026-11-29 16:13:26 INFO  OK    title_genre                         4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START principals_subset
+2026-11-29 16:13:26 INFO  OK    principals_subset                  10 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START person
+2026-11-29 16:13:26 INFO  OK    person                              4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START profession
+2026-11-29 16:13:26 INFO  OK    profession                          6 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START person_profession
+2026-11-29 16:13:26 INFO  OK    person_profession                   6 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START role_category
+2026-11-29 16:13:26 INFO  OK    role_category                       5 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START title_principal
+2026-11-29 16:13:26 INFO  OK    title_principal                     9 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START controles
+2026-11-29 16:13:26 INFO    info: films zonder rating                                  2
+2026-11-29 16:13:26 INFO    info: films zonder genre                                   1
+2026-11-29 16:13:26 INFO    info: films zonder principals                              0
+2026-11-29 16:13:26 INFO    info: principals weggevallen (persoon niet in name.basics) 1
+2026-11-29 16:13:26 INFO    info: principals weggevallen (totaal)                      1
+2026-11-29 16:13:26 INFO    alle harde controles geslaagd
+2026-11-29 16:13:26 INFO  OK    controles                           - rijen       0.0 s
+2026-11-29 16:13:26 INFO  START analyze
+2026-11-29 16:13:26 INFO  OK    analyze                             - rijen       0.0 s
+2026-11-29 16:13:26 INFO  Import geslaagd in 0.3 s
+  OK   exitcode: 0
+  OK   aantal title: 4
+  OK   aantal rating: 2
+  OK   aantal rating_audit: 0
+  OK   aantal genre: 4
+  OK   aantal title_genre: 4
+  OK   aantal person: 4
+  OK   aantal profession: 6
+  OK   aantal person_profession: 6
+  OK   aantal role_category: 5
+  OK   aantal title_principal: 9
+  OK   title_id's in volgorde van tconst: 'tt0000001=1 tt0000002=2 tt0000006=3 tt0000007=4'
+  OK   dubbele tconst: een rij gekozen: 'Film Twee'
+  OK   te oud / geen film / kapot jaar niet geladen: 0
+  OK   runtime 'abc' en 0 worden NULL, 120 blijft: 'tt0000001=120 tt0000002=95 tt0000006=NULL tt0000007=NULL'
+  OK   is_adult: True
+  OK   backslash in titel ongewijzigd: 'Film Drie \\ Deel 1'
+  OK   film zonder genres heeft geen title_genre: 0
+  OK   kapot geboortejaar wordt NULL: None
+  OK   persoon zonder film / met alleen een te oude film niet geladen: 0
+  OK   backslash in naam ongewijzigd: '1\\2 Orkest'
+  OK   backslash en aanhalingstekens in characters ongewijzigd: '["\\"De Baas\\""]'
+  OK   zelfde persoon twee keer in een film: 2
+
+== Ronde 2: opnieuw, zonder --init ==
+2026-11-29 16:13:26 INFO  ========================================================================
+2026-11-29 16:13:26 INFO  Nieuwe import: min-year=2000 init=False skip-staging=False data-dir=C:\Users\raspe\AppData\Local\Temp\tmpb1d0o0ij
+2026-11-29 16:13:26 INFO  Verbonden met databank 'imdb_test' op localhost als imdb_owner
+2026-11-29 16:13:26 INFO  START bestanden_controleren
+2026-11-29 16:13:26 INFO  OK    bestanden_controleren               4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START stg_title_basics
+2026-11-29 16:13:26 INFO  OK    stg_title_basics                    8 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START stg_title_ratings
+2026-11-29 16:13:26 INFO  OK    stg_title_ratings                   4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START stg_name_basics
+2026-11-29 16:13:26 INFO  OK    stg_name_basics                     7 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START stg_title_principals
+2026-11-29 16:13:26 INFO  OK    stg_title_principals               12 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START doeltabellen_legen
+2026-11-29 16:13:26 INFO  OK    doeltabellen_legen                  - rijen       0.0 s
+2026-11-29 16:13:26 INFO  START subset_films
+2026-11-29 16:13:26 INFO  OK    subset_films                        4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START title
+2026-11-29 16:13:26 INFO  OK    title                               4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START rating
+2026-11-29 16:13:26 INFO  OK    rating                              2 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START genre
+2026-11-29 16:13:26 INFO  OK    genre                               4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START title_genre
+2026-11-29 16:13:26 INFO  OK    title_genre                         4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START principals_subset
+2026-11-29 16:13:26 INFO  OK    principals_subset                  10 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START person
+2026-11-29 16:13:26 INFO  OK    person                              4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START profession
+2026-11-29 16:13:26 INFO  OK    profession                          6 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START person_profession
+2026-11-29 16:13:26 INFO  OK    person_profession                   6 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START role_category
+2026-11-29 16:13:26 INFO  OK    role_category                       5 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START title_principal
+2026-11-29 16:13:26 INFO  OK    title_principal                     9 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START controles
+2026-11-29 16:13:26 INFO    info: films zonder rating                                  2
+2026-11-29 16:13:26 INFO    info: films zonder genre                                   1
+2026-11-29 16:13:26 INFO    info: films zonder principals                              0
+2026-11-29 16:13:26 INFO    info: principals weggevallen (persoon niet in name.basics) 1
+2026-11-29 16:13:26 INFO    info: principals weggevallen (totaal)                      1
+2026-11-29 16:13:26 INFO    alle harde controles geslaagd
+2026-11-29 16:13:26 INFO  OK    controles                           - rijen       0.0 s
+2026-11-29 16:13:26 INFO  START analyze
+2026-11-29 16:13:26 INFO  OK    analyze                             - rijen       0.0 s
+2026-11-29 16:13:26 INFO  Import geslaagd in 0.1 s
+  OK   exitcode: 0
+  OK   zelfde inhoud als ronde 1: {'title': (4, '9872458992687b1bce2e974997a32b18'), 'rating': (2, 'f254572176338cdf6809ebbbb31e20fa'), 'rating_audit': (0, 'd41d8cd98f00b204e9800998ecf8427e'), 'genre': (4, '775bc81056c797f459f39f050c5c5bb0'), 'title_genre': (4, '88a3f128a8d6522bb2b27ee9b9755be5'), 'person': (4, '30a31d2855d175efd0f43a0122e648d5'), 'profession': (6, 'a9b934bdc29fac74b5ce7812fa2c6bff'), 'person_profession': (6, '6ef51562ee6363cd3c54b5b60e40c1e3'), 'role_category': (5, '297a15fbb487fe22ddcc60d66de2b90c'), 'title_principal': (9, '8c2f7961b403509bd1c42c742cabd4b7')}
+
+== Ronde 3: --skip-staging ==
+2026-11-29 16:13:26 INFO  ========================================================================
+2026-11-29 16:13:26 INFO  Nieuwe import: min-year=2000 init=False skip-staging=True data-dir=C:\Users\raspe\imdb-filmdatabank\data
+2026-11-29 16:13:26 INFO  Verbonden met databank 'imdb_test' op localhost als imdb_owner
+2026-11-29 16:13:26 INFO  START staging_controleren
+2026-11-29 16:13:26 INFO  OK    staging_controleren                 4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START doeltabellen_legen
+2026-11-29 16:13:26 INFO  OK    doeltabellen_legen                  - rijen       0.0 s
+2026-11-29 16:13:26 INFO  START subset_films
+2026-11-29 16:13:26 INFO  OK    subset_films                        4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START title
+2026-11-29 16:13:26 INFO  OK    title                               4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START rating
+2026-11-29 16:13:26 INFO  OK    rating                              2 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START genre
+2026-11-29 16:13:26 INFO  OK    genre                               4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START title_genre
+2026-11-29 16:13:26 INFO  OK    title_genre                         4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START principals_subset
+2026-11-29 16:13:26 INFO  OK    principals_subset                  10 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START person
+2026-11-29 16:13:26 INFO  OK    person                              4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START profession
+2026-11-29 16:13:26 INFO  OK    profession                          6 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START person_profession
+2026-11-29 16:13:26 INFO  OK    person_profession                   6 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START role_category
+2026-11-29 16:13:26 INFO  OK    role_category                       5 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START title_principal
+2026-11-29 16:13:26 INFO  OK    title_principal                     9 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START controles
+2026-11-29 16:13:26 INFO    info: films zonder rating                                  2
+2026-11-29 16:13:26 INFO    info: films zonder genre                                   1
+2026-11-29 16:13:26 INFO    info: films zonder principals                              0
+2026-11-29 16:13:26 INFO    info: principals weggevallen (persoon niet in name.basics) 1
+2026-11-29 16:13:26 INFO    info: principals weggevallen (totaal)                      1
+2026-11-29 16:13:26 INFO    alle harde controles geslaagd
+2026-11-29 16:13:26 INFO  OK    controles                           - rijen       0.0 s
+2026-11-29 16:13:26 INFO  START analyze
+2026-11-29 16:13:26 INFO  OK    analyze                             - rijen       0.0 s
+2026-11-29 16:13:26 INFO  Import geslaagd in 0.1 s
+  OK   exitcode: 0
+  OK   zelfde inhoud als ronde 1: {'title': (4, '9872458992687b1bce2e974997a32b18'), 'rating': (2, 'f254572176338cdf6809ebbbb31e20fa'), 'rating_audit': (0, 'd41d8cd98f00b204e9800998ecf8427e'), 'genre': (4, '775bc81056c797f459f39f050c5c5bb0'), 'title_genre': (4, '88a3f128a8d6522bb2b27ee9b9755be5'), 'person': (4, '30a31d2855d175efd0f43a0122e648d5'), 'profession': (6, 'a9b934bdc29fac74b5ce7812fa2c6bff'), 'person_profession': (6, '6ef51562ee6363cd3c54b5b60e40c1e3'), 'role_category': (5, '297a15fbb487fe22ddcc60d66de2b90c'), 'title_principal': (9, '8c2f7961b403509bd1c42c742cabd4b7')}
+
+== Ronde 4: foute rating (11.0) moet de stap 'rating' laten falen ==
+2026-11-29 16:13:26 INFO  ========================================================================
+2026-11-29 16:13:26 INFO  Nieuwe import: min-year=2000 init=False skip-staging=True data-dir=C:\Users\raspe\imdb-filmdatabank\data
+2026-11-29 16:13:26 INFO  Verbonden met databank 'imdb_test' op localhost als imdb_owner
+2026-11-29 16:13:26 INFO  START staging_controleren
+2026-11-29 16:13:26 INFO  OK    staging_controleren                 4 rijen       0.0 s
+2026-11-29 16:13:26 INFO  START doeltabellen_legen
+2026-11-29 16:13:27 INFO  OK    doeltabellen_legen                  - rijen       0.0 s
+2026-11-29 16:13:27 INFO  START subset_films
+2026-11-29 16:13:27 INFO  OK    subset_films                        4 rijen       0.0 s
+2026-11-29 16:13:27 INFO  START title
+2026-11-29 16:13:27 INFO  OK    title                               4 rijen       0.0 s
+2026-11-29 16:13:27 INFO  START rating
+2026-11-29 16:13:27 ERROR FOUT  rating na 0.0 s - stap teruggedraaid
+2026-11-29 16:13:27 ERROR   SQLSTATE:   23514
+2026-11-29 16:13:27 ERROR   fout:       new row for relation "rating" violates check constraint "rating_average_rating_check"
+2026-11-29 16:13:27 ERROR   detail:     Failing row contains (4, 11.0, 5).
+2026-11-29 16:13:27 ERROR   tabel:      rating
+2026-11-29 16:13:27 ERROR   constraint: rating_average_rating_check
+2026-11-29 16:13:27 ERROR Import gestopt bij stap: rating
+  OK   exitcode: 1
+  OK   constraint-naam in import.log: True
+  OK   stapnaam in import.log: True
+  OK   stap rating teruggedraaid (0 ratings): 0
+  OK   vorige stap title wel bewaard: 4
+
+== Ronde 5: foute rij weg, --skip-staging ==
+2026-11-29 16:13:27 INFO  ========================================================================
+2026-11-29 16:13:27 INFO  Nieuwe import: min-year=2000 init=False skip-staging=True data-dir=C:\Users\raspe\imdb-filmdatabank\data
+2026-11-29 16:13:27 INFO  Verbonden met databank 'imdb_test' op localhost als imdb_owner
+2026-11-29 16:13:27 INFO  START staging_controleren
+2026-11-29 16:13:27 INFO  OK    staging_controleren                 4 rijen       0.0 s
+2026-11-29 16:13:27 INFO  START doeltabellen_legen
+2026-11-29 16:13:27 INFO  OK    doeltabellen_legen                  - rijen       0.0 s
+2026-11-29 16:13:27 INFO  START subset_films
+2026-11-29 16:13:27 INFO  OK    subset_films                        4 rijen       0.0 s
+2026-11-29 16:13:27 INFO  START title
+2026-11-29 16:13:27 INFO  OK    title                               4 rijen       0.0 s
+2026-11-29 16:13:27 INFO  START rating
+2026-11-29 16:13:27 INFO  OK    rating                              2 rijen       0.0 s
+2026-11-29 16:13:27 INFO  START genre
+2026-11-29 16:13:27 INFO  OK    genre                               4 rijen       0.0 s
+2026-11-29 16:13:27 INFO  START title_genre
+2026-11-29 16:13:27 INFO  OK    title_genre                         4 rijen       0.0 s
+2026-11-29 16:13:27 INFO  START principals_subset
+2026-11-29 16:13:27 INFO  OK    principals_subset                  10 rijen       0.0 s
+2026-11-29 16:13:27 INFO  START person
+2026-11-29 16:13:27 INFO  OK    person                              4 rijen       0.0 s
+2026-11-29 16:13:27 INFO  START profession
+2026-11-29 16:13:27 INFO  OK    profession                          6 rijen       0.0 s
+2026-11-29 16:13:27 INFO  START person_profession
+2026-11-29 16:13:27 INFO  OK    person_profession                   6 rijen       0.0 s
+2026-11-29 16:13:27 INFO  START role_category
+2026-11-29 16:13:27 INFO  OK    role_category                       5 rijen       0.0 s
+2026-11-29 16:13:27 INFO  START title_principal
+2026-11-29 16:13:27 INFO  OK    title_principal                     9 rijen       0.0 s
+2026-11-29 16:13:27 INFO  START controles
+2026-11-29 16:13:27 INFO    info: films zonder rating                                  2
+2026-11-29 16:13:27 INFO    info: films zonder genre                                   1
+2026-11-29 16:13:27 INFO    info: films zonder principals                              0
+2026-11-29 16:13:27 INFO    info: principals weggevallen (persoon niet in name.basics) 1
+2026-11-29 16:13:27 INFO    info: principals weggevallen (totaal)                      1
+2026-11-29 16:13:27 INFO    alle harde controles geslaagd
+2026-11-29 16:13:27 INFO  OK    controles                           - rijen       0.0 s
+2026-11-29 16:13:27 INFO  START analyze
+2026-11-29 16:13:27 INFO  OK    analyze                             - rijen       0.0 s
+2026-11-29 16:13:27 INFO  Import geslaagd in 0.1 s
+  OK   exitcode: 0
+  OK   zelfde inhoud als ronde 1: {'title': (4, '9872458992687b1bce2e974997a32b18'), 'rating': (2, 'f254572176338cdf6809ebbbb31e20fa'), 'rating_audit': (0, 'd41d8cd98f00b204e9800998ecf8427e'), 'genre': (4, '775bc81056c797f459f39f050c5c5bb0'), 'title_genre': (4, '88a3f128a8d6522bb2b27ee9b9755be5'), 'person': (4, '30a31d2855d175efd0f43a0122e648d5'), 'profession': (6, 'a9b934bdc29fac74b5ce7812fa2c6bff'), 'person_profession': (6, '6ef51562ee6363cd3c54b5b60e40c1e3'), 'role_category': (5, '297a15fbb487fe22ddcc60d66de2b90c'), 'title_principal': (9, '8c2f7961b403509bd1c42c742cabd4b7')}
+
+GESLAAGD: alle controles in orde
