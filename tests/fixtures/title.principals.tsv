@@ -1,0 +1,13 @@
+tconst	ordering	nconst	category	job	characters
+tt0000001	1	nm0000001	actress	\N	["Lisa"]
+tt0000001	2	nm0000003	actor	\N	["Tom"]
+tt0000001	3	nm0000002	director	\N	\N
+tt0000001	4	nm0000003	actor	\N	["Toms tweelingbroer"]
+tt0000002	1	nm0000003	actor	\N	["Held"]
+tt0000002	1	nm0000003	actor	\N	["Held"]
+tt0000002	2	nm0000002	writer	screenplay	\N
+tt0000002	3	nm9999999	actor	\N	["Spook"]
+tt0000003	1	nm0000005	actress	\N	["Oma"]
+tt0000006	1	nm0000001	actress	\N	["\"De Baas\""]
+tt0000007	1	nm0000002	director	\N	\N
+tt0000007	2	nm0000006	composer	\N	\N
