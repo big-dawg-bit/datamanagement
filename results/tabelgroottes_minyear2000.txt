@@ -1,0 +1,24 @@
+
+== Doeltabellen ==
+       tabel       | tabel_zelf |  indexen   | totaal | totaal_bytes 
+-------------------+------------+------------+--------+--------------
+ title_principal   | 260 MB     | 106 MB     | 366 MB |    383426560
+ person            | 106 MB     | 93 MB      | 199 MB |    208986112
+ person_profession | 104 MB     | 64 MB      | 168 MB |    176406528
+ title             | 34 MB      | 20 MB      | 55 MB  |     57319424
+ title_genre       | 20 MB      | 12 MB      | 32 MB  |     33554432
+ rating            | 9400 kB    | 4784 kB    | 14 MB  |     14548992
+ profession        | 8192 bytes | 32 kB      | 48 kB  |        49152
+ genre             | 8192 bytes | 32 kB      | 48 kB  |        49152
+ role_category     | 8192 bytes | 32 kB      | 48 kB  |        49152
+ rating_audit      | 0 bytes    | 8192 bytes | 16 kB  |        16384
+(10 rows)
+
+
+== Totaal doeltabellen en staging ==
+    soort     | totaal 
+--------------+--------
+ doeltabellen | 834 MB
+ staging      | 10 GB
+(2 rows)
+
