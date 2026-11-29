@@ -1,0 +1,94 @@
+
+== 1. Aantal rijen per tabel ==
+       tabel       |  rijen  
+-------------------+---------
+ rating_audit      |       0
+ role_category     |      13
+ genre             |      27
+ profession        |      46
+ rating            |  217255
+ title             |  391307
+ title_genre       |  570603
+ person            | 1811131
+ person_profession | 3003280
+ title_principal   | 4921435
+(10 rows)
+
+
+== 2a. Foreign key-constraints in de databank (convalidated = gecontroleerd) ==
+       tabel       |            constraint_naam            | convalidated 
+-------------------+---------------------------------------+--------------
+ rating            | rating_title_id_fkey                  | t
+ rating_audit      | rating_audit_title_id_fkey            | t
+ title_genre       | title_genre_genre_id_fkey             | t
+ title_genre       | title_genre_title_id_fkey             | t
+ person_profession | person_profession_person_id_fkey      | t
+ person_profession | person_profession_profession_id_fkey  | t
+ title_principal   | title_principal_person_id_fkey        | t
+ title_principal   | title_principal_role_category_id_fkey | t
+ title_principal   | title_principal_title_id_fkey         | t
+(9 rows)
+
+
+== 2b. Verwijzingen naar ontbrekende rijen (elke rij moet 0 zijn) ==
+                    verwijzing                     | ontbrekend 
+---------------------------------------------------+------------
+ rating_audit.title_id -> title                    |          0
+ title_genre.genre_id -> genre                     |          0
+ rating.title_id -> title                          |          0
+ title_genre.title_id -> title                     |          0
+ person_profession.profession_id -> profession     |          0
+ title_principal.role_category_id -> role_category |          0
+ title_principal.person_id -> person               |          0
+ title_principal.title_id -> title                 |          0
+ person_profession.person_id -> person             |          0
+(9 rows)
+
+
+== 3. Drie voorbeeldfilms: de drie met de meeste stemmen ==
+Expanded display is on.
+-[ RECORD 1 ]---+--------------------------------------------------------------------------------------------------------------------------------------------------------
+imdb_tconst     | tt0468569
+primary_title   | The Dark Knight
+start_year      | 2008
+runtime_minutes | 152
+average_rating  | 9.1
+num_votes       | 3254801
+genres          | Crime, Thriller
+top_cast        | Christian Bale ["Bruce Wayne"], Heath Ledger ["Joker"], Aaron Eckhart ["Harvey Dent"], Michael Caine ["Alfred"], Maggie Gyllenhaal ["Rachel"]
+-[ RECORD 2 ]---+--------------------------------------------------------------------------------------------------------------------------------------------------------
+imdb_tconst     | tt1375666
+primary_title   | Inception
+start_year      | 2010
+runtime_minutes | 148
+average_rating  | 8.8
+num_votes       | 2893787
+genres          | Adventure, Sci-Fi, Thriller
+top_cast        | Leonardo DiCaprio ["Cobb"], Joseph Gordon-Levitt ["Arthur"], Elliot Page ["Ariadne"], Ken Watanabe ["Saito"], Tom Hardy ["Eames"]
+-[ RECORD 3 ]---+--------------------------------------------------------------------------------------------------------------------------------------------------------
+imdb_tconst     | tt0816692
+primary_title   | Interstellar
+start_year      | 2014
+runtime_minutes | 169
+average_rating  | 8.7
+num_votes       | 2639912
+genres          | Adventure, Sci-Fi
+top_cast        | Matthew McConaughey ["Cooper"], Anne Hathaway ["Brand"], Jessica Chastain ["Murph"], Mackenzie Foy ["Murph (10 Yrs.)"], Ellen Burstyn ["Murph (older)"]
+
+Expanded display is off.
+
+== 4. Dezelfde persoon meer dan een keer in dezelfde film ==
+ combinaties_film_persoon_meer_dan_een_keer 
+--------------------------------------------
+                                     465079
+(1 row)
+
+Voorbeeld: The Batman (tt1877830), eerste vier principals
+ ordering | imdb_nconst |   primary_name   |   rol   |   characters    
+----------+-------------+------------------+---------+-----------------
+        1 | nm1500155   | Robert Pattinson | actor   | ["Bruce Wayne"]
+        2 | nm1500155   | Robert Pattinson | actor   | ["The Batman"]
+        3 | nm2368789   | Zoë Kravitz      | actress | ["Selina Kyle"]
+        4 | nm0200452   | Paul Dano        | actor   | ["The Riddler"]
+(4 rows)
+

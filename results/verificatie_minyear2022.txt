@@ -1,0 +1,94 @@
+
+== 1. Aantal rijen per tabel ==
+       tabel       |  rijen  
+-------------------+---------
+ rating_audit      |       0
+ role_category     |      13
+ genre             |      27
+ profession        |      46
+ rating            |   53783
+ title_genre       |  146639
+ title             |  105630
+ person            |  661130
+ person_profession | 1182941
+ title_principal   | 1337964
+(10 rows)
+
+
+== 2a. Foreign key-constraints in de databank (convalidated = gecontroleerd) ==
+       tabel       |            constraint_naam            | convalidated 
+-------------------+---------------------------------------+--------------
+ rating            | rating_title_id_fkey                  | t
+ rating_audit      | rating_audit_title_id_fkey            | t
+ title_genre       | title_genre_genre_id_fkey             | t
+ title_genre       | title_genre_title_id_fkey             | t
+ person_profession | person_profession_person_id_fkey      | t
+ person_profession | person_profession_profession_id_fkey  | t
+ title_principal   | title_principal_person_id_fkey        | t
+ title_principal   | title_principal_role_category_id_fkey | t
+ title_principal   | title_principal_title_id_fkey         | t
+(9 rows)
+
+
+== 2b. Verwijzingen naar ontbrekende rijen (elke rij moet 0 zijn) ==
+                    verwijzing                     | ontbrekend 
+---------------------------------------------------+------------
+ rating_audit.title_id -> title                    |          0
+ title_genre.genre_id -> genre                     |          0
+ rating.title_id -> title                          |          0
+ title_genre.title_id -> title                     |          0
+ person_profession.profession_id -> profession     |          0
+ title_principal.role_category_id -> role_category |          0
+ title_principal.title_id -> title                 |          0
+ person_profession.person_id -> person             |          0
+ title_principal.person_id -> person               |          0
+(9 rows)
+
+
+== 3. Drie voorbeeldfilms: de drie met de meeste stemmen ==
+Expanded display is on.
+-[ RECORD 1 ]---+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+imdb_tconst     | tt15398776
+primary_title   | Oppenheimer
+start_year      | 2023
+runtime_minutes | 180
+average_rating  | 8.2
+num_votes       | 1115380
+genres          | Biography, Drama, History
+top_cast        | Cillian Murphy ["J. Robert Oppenheimer"], Emily Blunt ["Kitty Oppenheimer"], Matt Damon ["Leslie Groves"], Robert Downey Jr. ["Lewis Strauss"], Alden Ehrenreich ["Senate Aide"]
+-[ RECORD 2 ]---+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+imdb_tconst     | tt1877830
+primary_title   | The Batman
+start_year      | 2022
+runtime_minutes | 176
+average_rating  | 7.8
+num_votes       | 960771
+genres          | Action, Crime, Mystery
+top_cast        | Robert Pattinson ["Bruce Wayne"], Robert Pattinson ["The Batman"], Zoë Kravitz ["Selina Kyle"], Paul Dano ["The Riddler"], Jeffrey Wright ["Lt. James Gordon"]
+-[ RECORD 3 ]---+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+imdb_tconst     | tt1745960
+primary_title   | Top Gun: Maverick
+start_year      | 2022
+runtime_minutes | 130
+average_rating  | 8.2
+num_votes       | 914996
+genres          | Action, Drama
+top_cast        | Tom Cruise ["Capt. Pete 'Maverick' Mitchell"], Jennifer Connelly ["Penny Benjamin"], Miles Teller ["Lt. Bradley 'Rooster' Bradshaw"], Val Kilmer ["Adm. Tom 'Iceman' Kazansky"], Bashir Salahuddin ["CWO4 Bernie 'Hondo' Coleman"]
+
+Expanded display is off.
+
+== 4. Dezelfde persoon meer dan een keer in dezelfde film ==
+ combinaties_film_persoon_meer_dan_een_keer 
+--------------------------------------------
+                                     126913
+(1 row)
+
+Voorbeeld: The Batman (tt1877830), eerste vier principals
+ ordering | imdb_nconst |   primary_name   |   rol   |   characters    
+----------+-------------+------------------+---------+-----------------
+        1 | nm1500155   | Robert Pattinson | actor   | ["Bruce Wayne"]
+        2 | nm1500155   | Robert Pattinson | actor   | ["The Batman"]
+        3 | nm2368789   | Zoë Kravitz      | actress | ["Selina Kyle"]
+        4 | nm0200452   | Paul Dano        | actor   | ["The Riddler"]
+(4 rows)
+

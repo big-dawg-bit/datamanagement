@@ -1,0 +1,40 @@
+2026-11-29 16:15:18 INFO  ========================================================================
+2026-11-29 16:15:18 INFO  Nieuwe import: min-year=2000 init=False skip-staging=True data-dir=C:\Users\raspe\imdb-filmdatabank\data
+2026-11-29 16:15:18 INFO  Verbonden met databank 'imdb' op localhost als imdb_owner
+2026-11-29 16:15:18 INFO  START staging_controleren
+2026-11-29 16:15:18 INFO  OK    staging_controleren                 4 rijen       0.0 s
+2026-11-29 16:15:18 INFO  START doeltabellen_legen
+2026-11-29 16:15:18 INFO  OK    doeltabellen_legen                  - rijen       0.1 s
+2026-11-29 16:15:18 INFO  START subset_films
+2026-11-29 16:15:20 INFO  OK    subset_films                  391.307 rijen       2.0 s
+2026-11-29 16:15:20 INFO  START title
+2026-11-29 16:15:23 INFO  OK    title                         391.307 rijen       3.5 s
+2026-11-29 16:15:23 INFO  START rating
+2026-11-29 16:15:26 INFO  OK    rating                        217.255 rijen       3.0 s
+2026-11-29 16:15:26 INFO  START genre
+2026-11-29 16:15:26 INFO  OK    genre                              27 rijen       0.1 s
+2026-11-29 16:15:26 INFO  START title_genre
+2026-11-29 16:15:33 INFO  OK    title_genre                   570.603 rijen       6.3 s
+2026-11-29 16:15:33 INFO  START principals_subset
+2026-11-29 16:15:54 INFO  OK    principals_subset           4.922.200 rijen      21.7 s
+2026-11-29 16:15:54 INFO  START person
+2026-11-29 16:16:12 INFO  OK    person                      1.811.131 rijen      17.8 s
+2026-11-29 16:16:12 INFO  START profession
+2026-11-29 16:16:19 INFO  OK    profession                         46 rijen       6.5 s
+2026-11-29 16:16:19 INFO  START person_profession
+2026-11-29 16:17:05 INFO  OK    person_profession           3.003.280 rijen      45.9 s
+2026-11-29 16:17:05 INFO  START role_category
+2026-11-29 16:17:06 INFO  OK    role_category                      13 rijen       0.9 s
+2026-11-29 16:17:06 INFO  START title_principal
+2026-11-29 16:18:49 INFO  OK    title_principal             4.921.435 rijen     103.1 s
+2026-11-29 16:18:49 INFO  START controles
+2026-11-29 16:18:51 INFO    info: films zonder rating                                  174052
+2026-11-29 16:18:51 INFO    info: films zonder genre                                   19128
+2026-11-29 16:18:51 INFO    info: films zonder principals                              7847
+2026-11-29 16:18:52 INFO    info: principals weggevallen (persoon niet in name.basics) 765
+2026-11-29 16:18:52 INFO    info: principals weggevallen (totaal)                      765
+2026-11-29 16:18:52 INFO    alle harde controles geslaagd
+2026-11-29 16:18:52 INFO  OK    controles                           - rijen       3.4 s
+2026-11-29 16:18:52 INFO  START analyze
+2026-11-29 16:18:53 INFO  OK    analyze                             - rijen       1.0 s
+2026-11-29 16:18:53 INFO  Import geslaagd in 215.4 s
