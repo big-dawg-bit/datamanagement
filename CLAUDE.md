@@ -35,7 +35,8 @@ Ten tables: title, rating, rating_audit, genre, title_genre, person, profession,
 - No passwords in committed files. The connection string lives in .env as IMDB_DSN. Let me type passwords myself.
 - Ask before anything destructive: DROP DATABASE, deleting files, or re-running a full import.
 - Measurements: run ANALYZE first, run every query at least 3 times, and save the raw EXPLAIN (ANALYZE, BUFFERS) output in results/. Never invent or estimate a number.
-- At the end of a card: update "Current state" below, list which checklist items of the card are done, and commit with a clear message.
+- Commit after every finished step, not once per card: one commit per step with a clear Dutch message, and push after every commit. Check with git status that .env and data/ are not included.
+- At the end of a card: update "Current state" below and list which checklist items of the card are done.
 
 ## Current state
 Project setup only (2026-11-29). Nothing is built yet.
