@@ -1,0 +1,156 @@
+=== title MET indexen ===
+BEGIN;
+BEGIN
+EXPLAIN (ANALYZE, BUFFERS, WAL)
+INSERT INTO title (imdb_tconst, primary_title, original_title, is_adult, start_year, runtime_minutes)
+SELECT 'test' || title_id, primary_title, original_title, is_adult, start_year, runtime_minutes
+FROM title
+ORDER BY title_id
+LIMIT 10000;
+                                                                        QUERY PLAN                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Insert on title  (cost=0.42..623.29 rows=0 width=0) (actual time=177.832..177.832 rows=0 loops=1)
+   Buffers: shared hit=113257 dirtied=57
+   WAL: records=50885 bytes=7489327
+   ->  Subquery Scan on "*SELECT*"  (cost=0.42..623.29 rows=10000 width=81) (actual time=0.067..9.743 rows=10000 loops=1)
+         Buffers: shared hit=10169
+         WAL: records=303 bytes=29997
+         ->  Limit  (cost=0.42..473.29 rows=10000 width=81) (actual time=0.030..4.565 rows=10000 loops=1)
+               Buffers: shared hit=157
+               ->  Index Scan using title_pkey on title title_1  (cost=0.42..17247.80 rows=364740 width=81) (actual time=0.028..4.034 rows=10000 loops=1)
+                     Buffers: shared hit=157
+ Planning:
+   Buffers: shared hit=199
+ Planning Time: 2.725 ms
+ Execution Time: 177.881 ms
+(14 rows)
+
+ROLLBACK;
+ROLLBACK
+VACUUM title;
+VACUUM
+=== title ZONDER indexen van kaart 6 ===
+BEGIN;
+BEGIN
+DROP INDEX idx_title_lower_primary_title, idx_title_primary_title_trgm;
+DROP INDEX
+EXPLAIN (ANALYZE, BUFFERS, WAL)
+INSERT INTO title (imdb_tconst, primary_title, original_title, is_adult, start_year, runtime_minutes)
+SELECT 'test' || title_id, primary_title, original_title, is_adult, start_year, runtime_minutes
+FROM title
+ORDER BY title_id
+LIMIT 10000;
+                                                                        QUERY PLAN                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Insert on title  (cost=0.42..629.18 rows=0 width=0) (actual time=69.387..69.388 rows=0 loops=1)
+   Buffers: shared hit=61214
+   WAL: records=30483 bytes=2720643
+   ->  Subquery Scan on "*SELECT*"  (cost=0.42..629.18 rows=10000 width=81) (actual time=0.017..7.714 rows=10000 loops=1)
+         Buffers: shared hit=10157
+         WAL: records=303 bytes=29997
+         ->  Limit  (cost=0.42..479.18 rows=10000 width=81) (actual time=0.012..3.223 rows=10000 loops=1)
+               Buffers: shared hit=157
+               ->  Index Scan using title_pkey on title title_1  (cost=0.42..17057.36 rows=356276 width=81) (actual time=0.011..2.798 rows=10000 loops=1)
+                     Buffers: shared hit=157
+ Planning:
+   Buffers: shared hit=5
+ Planning Time: 0.642 ms
+ Execution Time: 69.417 ms
+(14 rows)
+
+ROLLBACK;
+ROLLBACK
+VACUUM title;
+VACUUM
+=== title_principal MET indexen ===
+BEGIN;
+BEGIN
+EXPLAIN (ANALYZE, BUFFERS, WAL)
+INSERT INTO title_principal (title_id, ordering, person_id, role_category_id, job, characters)
+SELECT title_id, ordering + 100, person_id, role_category_id, job, characters
+FROM title_principal
+ORDER BY title_id, ordering
+LIMIT 10000;
+                                                                                        QUERY PLAN                                                                                        
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Insert on title_principal  (cost=0.43..571.87 rows=0 width=0) (actual time=42.416..42.417 rows=0 loops=1)
+   Buffers: shared hit=77858 dirtied=290 written=70
+   WAL: records=30194 bytes=2124590
+   ->  Subquery Scan on "*SELECT*"  (cost=0.43..571.87 rows=10000 width=38) (actual time=0.017..3.628 rows=10000 loops=1)
+         Buffers: shared hit=1438
+         ->  Limit  (cost=0.43..446.87 rows=10000 width=42) (actual time=0.014..2.960 rows=10000 loops=1)
+               Buffers: shared hit=1438
+               ->  Index Scan using title_principal_pkey on title_principal title_principal_1  (cost=0.43..216982.67 rows=4860296 width=42) (actual time=0.014..2.597 rows=10000 loops=1)
+                     Buffers: shared hit=1438
+ Planning:
+   Buffers: shared hit=60
+ Planning Time: 2.005 ms
+ Trigger for constraint title_principal_title_id_fkey: time=58.139 calls=10000
+ Trigger for constraint title_principal_person_id_fkey: time=76.712 calls=10000
+ Trigger for constraint title_principal_role_category_id_fkey: time=69.363 calls=10000
+ Execution Time: 248.771 ms
+(16 rows)
+
+ROLLBACK;
+ROLLBACK
+VACUUM title_principal;
+VACUUM
+=== title_principal ZONDER index van kaart 6 ===
+BEGIN;
+BEGIN
+DROP INDEX idx_title_principal_person_id;
+DROP INDEX
+EXPLAIN (ANALYZE, BUFFERS, WAL)
+INSERT INTO title_principal (title_id, ordering, person_id, role_category_id, job, characters)
+SELECT title_id, ordering + 100, person_id, role_category_id, job, characters
+FROM title_principal
+ORDER BY title_id, ordering
+LIMIT 10000;
+                                                                                        QUERY PLAN                                                                                        
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Insert on title_principal  (cost=0.43..574.47 rows=0 width=0) (actual time=28.694..28.694 rows=0 loops=1)
+   Buffers: shared hit=48198 dirtied=69 written=69
+   WAL: records=20060 bytes=1466464
+   ->  Subquery Scan on "*SELECT*"  (cost=0.43..574.47 rows=10000 width=38) (actual time=0.006..4.014 rows=10000 loops=1)
+         Buffers: shared hit=1438
+         ->  Limit  (cost=0.43..449.47 rows=10000 width=42) (actual time=0.006..3.227 rows=10000 loops=1)
+               Buffers: shared hit=1438
+               ->  Index Scan using title_principal_pkey on title_principal title_principal_1  (cost=0.43..216438.79 rows=4820099 width=42) (actual time=0.005..2.729 rows=10000 loops=1)
+                     Buffers: shared hit=1438
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.581 ms
+ Trigger for constraint title_principal_title_id_fkey: time=54.916 calls=10000
+ Trigger for constraint title_principal_person_id_fkey: time=61.297 calls=10000
+ Trigger for constraint title_principal_role_category_id_fkey: time=66.590 calls=10000
+ Execution Time: 213.738 ms
+(16 rows)
+
+ROLLBACK;
+ROLLBACK
+VACUUM title_principal;
+VACUUM
+=== Controle: er bleef niets achter, de indexen bestaan nog ===
+SELECT count(*) AS testrijen_over FROM title WHERE imdb_tconst LIKE 'test%';
+ testrijen_over 
+----------------
+              0
+(1 row)
+
+SELECT count(*) AS testrijen_over FROM title_principal WHERE ordering > 100;
+ testrijen_over 
+----------------
+              0
+(1 row)
+
+SELECT indexname FROM pg_indexes WHERE indexname LIKE 'idx\_%' ORDER BY 1;
+              indexname              
+-------------------------------------
+ idx_person_lower_primary_name
+ idx_person_profession_profession_id
+ idx_title_genre_genre_id
+ idx_title_lower_primary_title
+ idx_title_primary_title_trgm
+ idx_title_principal_person_id
+(6 rows)
+

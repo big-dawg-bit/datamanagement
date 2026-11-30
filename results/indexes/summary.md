@@ -36,4 +36,45 @@ De tijd is de **mediaan** van de drie runs (de middelste waarde), afgelezen uit 
 - **Q5**: zonder index leest PostgreSQL alle 4,9 miljoen rijen van title_principal om er 42 te vinden (Hash Join). Met de index op `person_id` springt hij meteen naar die 42 rijen (Nested Loop met Index Scan).
 - **Betere schattingen**: voor Q1 schatte de planner zonder index `rows=1957` (een vaste gok van 0,5%, want er waren geen statistieken op `lower(primary_title)`). Na de expressie-index en ANALYZE schat hij `rows=1`, en dat klopt.
 - **read tegenover hit**: zonder index blijven de Seq Scans in alle drie de runs "read" tonen. Een Seq Scan van een tabel groter dan een kwart van shared_buffers gebruikt een kleine ringbuffer, zodat hij de cache niet leegveegt. Die pagina's komen dan waarschijnlijk uit de bestandscache van Windows; PostgreSQL kan dat verschil zelf niet zien. Met index zit alles vanaf run 2 in "hit".
-- **Eerste run trager**: run 1 is telkens het traagst (koude cache). Daarom de mediaan en niet het gemiddelde.
+- **Schommelingen**: met index is run 1 telkens het traagst (koude cache: de indexpagina's moesten nog ingelezen worden). Zonder index schommelen de tijden zonder vast patroon (bv. Q5: 200, 202 en 273 ms). Daarom de mediaan en niet het gemiddelde: een uitschieter trekt de mediaan niet mee.
+
+## Kost 1: ruimte op schijf
+
+Bron: `tests/index_sizes.sql`, ruwe uitvoer in `index_sizes.txt`.
+
+| Index (kaart 6) | Soort | Grootte | Tabel | % van de tabel |
+|---|---|---:|---:|---:|
+| idx_title_lower_primary_title | btree | 14 MB | title 34 MB | 41% |
+| idx_title_primary_title_trgm | gin | 21 MB | title 34 MB | 62% |
+| idx_person_lower_primary_name | btree | 56 MB | person 106 MB | 53% |
+| idx_title_principal_person_id | btree | 66 MB | title_principal 260 MB | 25% |
+| idx_title_genre_genre_id | btree | 3.896 kB | title_genre 20 MB | 19% |
+| idx_person_profession_profession_id | btree | 20 MB | person_profession 104 MB | 19% |
+| **Totaal 6 indexen** | | **181 MB** | | |
+
+Opvallend: de GIN-index op titels (21 MB) is groter dan de B-tree op dezelfde kolom (14 MB), want elke titel levert tientallen trigrammen op. De tabel `title` (34 MB) heeft nu samen 56 MB aan indexen: meer index dan data.
+
+Aanmaaktijd (bron: `create_indexes.log`): van 0,2 s (title_genre) tot 2,3 s (trigram-GIN).
+
+## Kost 2: trager schrijven (10.000 rijen, ROLLBACK)
+
+Bron: `tests/index_insert_cost.sql`, drie keer uitgevoerd, ruwe uitvoer in `insert_cost/run_1.txt` t.e.m. `run_3.txt`. "Zonder" = de indexen van kaart 6 gedropt binnen dezelfde transactie (PK/UNIQUE blijven). Mediaan van drie runs.
+
+| Tabel | Insert-node met | Insert-node zonder | Execution Time met | Execution Time zonder | WAL met | WAL zonder |
+|---|---:|---:|---:|---:|---:|---:|
+| title (lower-B-tree + trigram-GIN) | 191,037 ms | 72,106 ms | 191,091 ms | 72,143 ms | 7.489.327 bytes | 2.720.643 bytes |
+| title_principal (B-tree person_id) | 43,430 ms | 21,838 ms | 248,771 ms | 212,529 ms | 2.124.590 bytes | 1.466.464 bytes |
+
+Alle runs (Insert-node / Execution Time in ms):
+
+| Test | run 1 | run 2 | run 3 |
+|---|---|---|---|
+| title met | 408,257 / 408,347 | 191,037 / 191,091 | 177,832 / 177,881 |
+| title zonder | 74,604 / 74,628 | 72,106 / 72,143 | 69,387 / 69,417 |
+| title_principal met | 211,060 / 1.008,590 | 43,430 / 225,354 | 42,416 / 248,771 |
+| title_principal zonder | 20,820 / 212,529 | 21,838 / 188,289 | 28,694 / 213,738 |
+
+Wat valt op:
+- **title**: 10.000 titels toevoegen duurt met de twee extra indexen 2,6 keer zo lang (191 tegenover 72 ms) en schrijft 2,8 keer zoveel WAL. Vooral de GIN-index kost: elke titel geeft tientallen trigrammen, en voor elk trigram moet een lijst bijgewerkt worden.
+- **title_principal**: het eigenlijke invoegen (de node "Insert on title_principal") duurt met de index op person_id twee keer zo lang (43 tegenover 22 ms). Op de hele query is het verschil kleiner (249 tegenover 213 ms), want het grootste deel van de tijd gaat naar de drie foreign-keycontroles ("Trigger for constraint ...", samen ongeveer 190 ms). Die staan in beide gevallen aan.
+- **Run 1** is telkens veel trager. Daar komen ook "fpi" (full page images) in de WAL voor: de eerste wijziging aan een pagina na een checkpoint schrijft de hele pagina naar de WAL. Bij title_principal met index duurde in run 1 ook de foreign-keycontrole op person_id 660 ms, tegenover ongeveer 70 ms in run 2 en 3 (waarschijnlijk koude cache van `person_pkey`, de index die die controle gebruikt).
