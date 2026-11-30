@@ -1,0 +1,130 @@
+=== Q1: exacte titel (hoofdletterongevoelig) ===
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT title_id, primary_title, start_year
+FROM title
+WHERE lower(primary_title) = lower('Inception');
+                                                      QUERY PLAN                                                      
+----------------------------------------------------------------------------------------------------------------------
+ Gather  (cost=1000.00..8048.37 rows=1957 width=25) (actual time=34.587..85.415 rows=1 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=690 read=3717
+   ->  Parallel Seq Scan on title  (cost=0.00..6852.67 rows=815 width=25) (actual time=44.029..59.560 rows=0 loops=3)
+         Filter: (lower(primary_title) = 'inception'::text)
+         Rows Removed by Filter: 130435
+         Buffers: shared hit=690 read=3717
+ Planning:
+   Buffers: shared hit=108
+ Planning Time: 1.695 ms
+ Execution Time: 85.453 ms
+(12 rows)
+
+=== Q2: titel begint met (prefix) ===
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT title_id, primary_title, start_year
+FROM title
+WHERE lower(primary_title) LIKE 'harry potter%';
+                                                      QUERY PLAN                                                      
+----------------------------------------------------------------------------------------------------------------------
+ Gather  (cost=1000.00..8048.37 rows=1957 width=25) (actual time=1.334..98.666 rows=19 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=786 read=3621
+   ->  Parallel Seq Scan on title  (cost=0.00..6852.67 rows=815 width=25) (actual time=12.948..68.211 rows=6 loops=3)
+         Filter: (lower(primary_title) ~~ 'harry potter%'::text)
+         Rows Removed by Filter: 130429
+         Buffers: shared hit=786 read=3621
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 0.078 ms
+ Execution Time: 98.690 ms
+(12 rows)
+
+=== Q3: titel bevat een woord (ILIKE met % vooraan) ===
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT title_id, primary_title, start_year
+FROM title
+WHERE primary_title ILIKE '%zombie%';
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Gather  (cost=1000.00..7448.96 rows=39 width=25) (actual time=4.867..132.017 rows=488 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=882 read=3525
+   ->  Parallel Seq Scan on title  (cost=0.00..6445.06 rows=16 width=25) (actual time=2.276..101.317 rows=163 loops=3)
+         Filter: (primary_title ~~* '%zombie%'::text)
+         Rows Removed by Filter: 130273
+         Buffers: shared hit=882 read=3525
+ Planning Time: 0.138 ms
+ Execution Time: 132.066 ms
+(10 rows)
+
+=== Q4: persoon op naam ===
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT person_id, imdb_nconst, primary_name, birth_year
+FROM person
+WHERE lower(primary_name) = lower('Christopher Nolan');
+                                                        QUERY PLAN                                                         
+---------------------------------------------------------------------------------------------------------------------------
+ Gather  (cost=1000.00..26785.17 rows=9056 width=30) (actual time=291.993..296.423 rows=1 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=289 read=13271
+   ->  Parallel Seq Scan on person  (cost=0.00..24879.57 rows=3773 width=30) (actual time=182.814..265.832 rows=0 loops=3)
+         Filter: (lower(primary_name) = 'christopher nolan'::text)
+         Rows Removed by Filter: 603710
+         Buffers: shared hit=289 read=13271
+ Planning:
+   Buffers: shared hit=42
+ Planning Time: 1.955 ms
+ Execution Time: 296.439 ms
+(12 rows)
+
+=== Q5: alle films van een persoon (via title_principal) ===
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT t.primary_title, t.start_year, rc.name AS rol
+FROM person p
+JOIN title_principal tp ON tp.person_id = p.person_id
+JOIN title t            ON t.title_id = tp.title_id
+JOIN role_category rc   ON rc.role_category_id = tp.role_category_id
+WHERE p.imdb_nconst = 'nm0634240'
+ORDER BY t.start_year, t.primary_title;
+                                                                             QUERY PLAN                                                                              
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Gather Merge  (cost=60186.05..60186.28 rows=2 width=32) (actual time=198.221..202.387 rows=42 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=744 read=32905
+   ->  Sort  (cost=59186.02..59186.03 rows=1 width=32) (actual time=174.436..174.439 rows=14 loops=3)
+         Sort Key: t.start_year, t.primary_title
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=744 read=32905
+         Worker 0:  Sort Method: quicksort  Memory: 25kB
+         Worker 1:  Sort Method: quicksort  Memory: 25kB
+         ->  Nested Loop  (cost=9.01..59186.01 rows=1 width=32) (actual time=17.145..174.372 rows=14 loops=3)
+               Buffers: shared hit=714 read=32905
+               ->  Nested Loop  (cost=8.88..59185.86 rows=1 width=25) (actual time=17.120..174.320 rows=14 loops=3)
+                     Buffers: shared hit=628 read=32905
+                     ->  Hash Join  (cost=8.46..59185.41 rows=1 width=8) (actual time=17.076..174.154 rows=14 loops=3)
+                           Hash Cond: (tp.person_id = p.person_id)
+                           Buffers: shared hit=458 read=32905
+                           ->  Parallel Seq Scan on title_principal tp  (cost=0.00..53794.30 rows=2050530 width=12) (actual time=0.333..78.979 rows=1640478 loops=3)
+                                 Buffers: shared hit=384 read=32905
+                           ->  Hash  (cost=8.45..8.45 rows=1 width=4) (actual time=0.052..0.053 rows=1 loops=3)
+                                 Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                 Buffers: shared hit=14
+                                 ->  Index Scan using person_imdb_nconst_key on person p  (cost=0.43..8.45 rows=1 width=4) (actual time=0.047..0.047 rows=1 loops=3)
+                                       Index Cond: (imdb_nconst = 'nm0634240'::text)
+                                       Buffers: shared hit=14
+                     ->  Index Scan using title_pkey on title t  (cost=0.42..0.44 rows=1 width=25) (actual time=0.010..0.010 rows=1 loops=42)
+                           Index Cond: (title_id = tp.title_id)
+                           Buffers: shared hit=170
+               ->  Index Scan using role_category_pkey on role_category rc  (cost=0.14..0.15 rows=1 width=15) (actual time=0.003..0.003 rows=1 loops=42)
+                     Index Cond: (role_category_id = tp.role_category_id)
+                     Buffers: shared hit=86
+ Planning:
+   Buffers: shared hit=199
+ Planning Time: 3.654 ms
+ Execution Time: 202.488 ms
+(35 rows)
+

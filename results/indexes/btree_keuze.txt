@@ -1,0 +1,156 @@
+          collatie           
+-----------------------------
+ English_United Kingdom.1252
+(1 row)
+
+##### A. gewone B-tree op primary_title #####
+BEGIN;
+BEGIN
+CREATE INDEX tmp_title_plain ON title (primary_title);
+CREATE INDEX
+EXPLAIN SELECT title_id FROM title WHERE primary_title = 'Inception';
+                                 QUERY PLAN                                  
+-----------------------------------------------------------------------------
+ Index Scan using tmp_title_plain on title  (cost=0.42..8.44 rows=1 width=4)
+   Index Cond: (primary_title = 'Inception'::text)
+(2 rows)
+
+EXPLAIN SELECT title_id FROM title WHERE primary_title LIKE 'Harry Potter%';
+                               QUERY PLAN                               
+------------------------------------------------------------------------
+ Gather  (cost=1000.00..7448.96 rows=39 width=4)
+   Workers Planned: 2
+   ->  Parallel Seq Scan on title  (cost=0.00..6445.06 rows=16 width=4)
+         Filter: (primary_title ~~ 'Harry Potter%'::text)
+(4 rows)
+
+EXPLAIN SELECT title_id FROM title WHERE lower(primary_title) = 'inception';
+                               QUERY PLAN                                
+-------------------------------------------------------------------------
+ Gather  (cost=1000.00..8048.37 rows=1957 width=4)
+   Workers Planned: 2
+   ->  Parallel Seq Scan on title  (cost=0.00..6852.67 rows=815 width=4)
+         Filter: (lower(primary_title) = 'inception'::text)
+(4 rows)
+
+EXPLAIN SELECT title_id FROM title WHERE lower(primary_title) LIKE 'harry potter%';
+                               QUERY PLAN                                
+-------------------------------------------------------------------------
+ Gather  (cost=1000.00..8048.37 rows=1957 width=4)
+   Workers Planned: 2
+   ->  Parallel Seq Scan on title  (cost=0.00..6852.67 rows=815 width=4)
+         Filter: (lower(primary_title) ~~ 'harry potter%'::text)
+(4 rows)
+
+EXPLAIN SELECT title_id FROM title WHERE primary_title ILIKE 'harry potter%';
+                               QUERY PLAN                               
+------------------------------------------------------------------------
+ Gather  (cost=1000.00..7448.96 rows=39 width=4)
+   Workers Planned: 2
+   ->  Parallel Seq Scan on title  (cost=0.00..6445.06 rows=16 width=4)
+         Filter: (primary_title ~~* 'harry potter%'::text)
+(4 rows)
+
+ROLLBACK;
+ROLLBACK
+##### B. B-tree met text_pattern_ops op primary_title #####
+BEGIN;
+BEGIN
+CREATE INDEX tmp_title_pattern ON title (primary_title text_pattern_ops);
+CREATE INDEX
+EXPLAIN SELECT title_id FROM title WHERE primary_title = 'Inception';
+                                  QUERY PLAN                                   
+-------------------------------------------------------------------------------
+ Index Scan using tmp_title_pattern on title  (cost=0.42..8.44 rows=1 width=4)
+   Index Cond: (primary_title = 'Inception'::text)
+(2 rows)
+
+EXPLAIN SELECT title_id FROM title WHERE primary_title LIKE 'Harry Potter%';
+                                               QUERY PLAN                                               
+--------------------------------------------------------------------------------------------------------
+ Index Scan using tmp_title_pattern on title  (cost=0.42..8.44 rows=39 width=4)
+   Index Cond: ((primary_title ~>=~ 'Harry Potter'::text) AND (primary_title ~<~ 'Harry Pottes'::text))
+   Filter: (primary_title ~~ 'Harry Potter%'::text)
+(3 rows)
+
+EXPLAIN SELECT title_id FROM title WHERE lower(primary_title) = 'inception';
+                               QUERY PLAN                                
+-------------------------------------------------------------------------
+ Gather  (cost=1000.00..8048.37 rows=1957 width=4)
+   Workers Planned: 2
+   ->  Parallel Seq Scan on title  (cost=0.00..6852.67 rows=815 width=4)
+         Filter: (lower(primary_title) = 'inception'::text)
+(4 rows)
+
+EXPLAIN SELECT title_id FROM title WHERE lower(primary_title) LIKE 'harry potter%';
+                               QUERY PLAN                                
+-------------------------------------------------------------------------
+ Gather  (cost=1000.00..8048.37 rows=1957 width=4)
+   Workers Planned: 2
+   ->  Parallel Seq Scan on title  (cost=0.00..6852.67 rows=815 width=4)
+         Filter: (lower(primary_title) ~~ 'harry potter%'::text)
+(4 rows)
+
+EXPLAIN SELECT title_id FROM title WHERE primary_title ILIKE 'harry potter%';
+                               QUERY PLAN                               
+------------------------------------------------------------------------
+ Gather  (cost=1000.00..7448.96 rows=39 width=4)
+   Workers Planned: 2
+   ->  Parallel Seq Scan on title  (cost=0.00..6445.06 rows=16 width=4)
+         Filter: (primary_title ~~* 'harry potter%'::text)
+(4 rows)
+
+ROLLBACK;
+ROLLBACK
+##### C. B-tree met text_pattern_ops op lower(primary_title) #####
+BEGIN;
+BEGIN
+CREATE INDEX tmp_title_lower ON title (lower(primary_title) text_pattern_ops);
+CREATE INDEX
+EXPLAIN SELECT title_id FROM title WHERE primary_title = 'Inception';
+                              QUERY PLAN                               
+-----------------------------------------------------------------------
+ Gather  (cost=1000.00..7445.16 rows=1 width=4)
+   Workers Planned: 2
+   ->  Parallel Seq Scan on title  (cost=0.00..6445.06 rows=1 width=4)
+         Filter: (primary_title = 'Inception'::text)
+(4 rows)
+
+EXPLAIN SELECT title_id FROM title WHERE primary_title LIKE 'Harry Potter%';
+                               QUERY PLAN                               
+------------------------------------------------------------------------
+ Gather  (cost=1000.00..7448.96 rows=39 width=4)
+   Workers Planned: 2
+   ->  Parallel Seq Scan on title  (cost=0.00..6445.06 rows=16 width=4)
+         Filter: (primary_title ~~ 'Harry Potter%'::text)
+(4 rows)
+
+EXPLAIN SELECT title_id FROM title WHERE lower(primary_title) = 'inception';
+                                    QUERY PLAN                                    
+----------------------------------------------------------------------------------
+ Bitmap Heap Scan on title  (cost=55.59..3595.31 rows=1957 width=4)
+   Recheck Cond: (lower(primary_title) = 'inception'::text)
+   ->  Bitmap Index Scan on tmp_title_lower  (cost=0.00..55.10 rows=1957 width=0)
+         Index Cond: (lower(primary_title) = 'inception'::text)
+(4 rows)
+
+EXPLAIN SELECT title_id FROM title WHERE lower(primary_title) LIKE 'harry potter%';
+                                                         QUERY PLAN                                                         
+----------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on title  (cost=60.48..3600.20 rows=1957 width=4)
+   Filter: (lower(primary_title) ~~ 'harry potter%'::text)
+   ->  Bitmap Index Scan on tmp_title_lower  (cost=0.00..59.99 rows=1957 width=0)
+         Index Cond: ((lower(primary_title) ~>=~ 'harry potter'::text) AND (lower(primary_title) ~<~ 'harry pottes'::text))
+(4 rows)
+
+EXPLAIN SELECT title_id FROM title WHERE primary_title ILIKE 'harry potter%';
+                               QUERY PLAN                               
+------------------------------------------------------------------------
+ Gather  (cost=1000.00..7448.96 rows=39 width=4)
+   Workers Planned: 2
+   ->  Parallel Seq Scan on title  (cost=0.00..6445.06 rows=16 width=4)
+         Filter: (primary_title ~~* 'harry potter%'::text)
+(4 rows)
+
+ROLLBACK;
+ROLLBACK

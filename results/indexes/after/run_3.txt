@@ -1,0 +1,108 @@
+=== Q1: exacte titel (hoofdletterongevoelig) ===
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT title_id, primary_title, start_year
+FROM title
+WHERE lower(primary_title) = lower('Inception');
+                                                              QUERY PLAN                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using idx_title_lower_primary_title on title  (cost=0.42..8.44 rows=1 width=25) (actual time=0.027..0.027 rows=1 loops=1)
+   Index Cond: (lower(primary_title) = 'inception'::text)
+   Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=155
+ Planning Time: 2.473 ms
+ Execution Time: 0.095 ms
+(7 rows)
+
+=== Q2: titel begint met (prefix) ===
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT title_id, primary_title, start_year
+FROM title
+WHERE lower(primary_title) LIKE 'harry potter%';
+                                                               QUERY PLAN                                                               
+----------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using idx_title_lower_primary_title on title  (cost=0.42..8.45 rows=39 width=25) (actual time=0.022..0.124 rows=19 loops=1)
+   Index Cond: ((lower(primary_title) ~>=~ 'harry potter'::text) AND (lower(primary_title) ~<~ 'harry pottes'::text))
+   Filter: (lower(primary_title) ~~ 'harry potter%'::text)
+   Buffers: shared hit=22
+ Planning:
+   Buffers: shared hit=41
+ Planning Time: 0.280 ms
+ Execution Time: 0.160 ms
+(8 rows)
+
+=== Q3: titel bevat een woord (ILIKE met % vooraan) ===
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT title_id, primary_title, start_year
+FROM title
+WHERE primary_title ILIKE '%zombie%';
+                                                                QUERY PLAN                                                                 
+-------------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on title  (cost=80.80..4603.20 rows=3950 width=25) (actual time=0.235..1.655 rows=488 loops=1)
+   Recheck Cond: (primary_title ~~* '%zombie%'::text)
+   Heap Blocks: exact=459
+   Buffers: shared hit=473
+   ->  Bitmap Index Scan on idx_title_primary_title_trgm  (cost=0.00..79.81 rows=3950 width=0) (actual time=0.191..0.191 rows=488 loops=1)
+         Index Cond: (primary_title ~~* '%zombie%'::text)
+         Buffers: shared hit=14
+ Planning:
+   Buffers: shared hit=10
+ Planning Time: 0.678 ms
+ Execution Time: 2.009 ms
+(11 rows)
+
+=== Q4: persoon op naam ===
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT person_id, imdb_nconst, primary_name, birth_year
+FROM person
+WHERE lower(primary_name) = lower('Christopher Nolan');
+                                                              QUERY PLAN                                                               
+---------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using idx_person_lower_primary_name on person  (cost=0.43..8.45 rows=1 width=30) (actual time=0.018..0.018 rows=1 loops=1)
+   Index Cond: (lower(primary_name) = 'christopher nolan'::text)
+   Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=59
+ Planning Time: 1.791 ms
+ Execution Time: 0.026 ms
+(7 rows)
+
+=== Q5: alle films van een persoon (via title_principal) ===
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT t.primary_title, t.start_year, rc.name AS rol
+FROM person p
+JOIN title_principal tp ON tp.person_id = p.person_id
+JOIN title t            ON t.title_id = tp.title_id
+JOIN role_category rc   ON rc.role_category_id = tp.role_category_id
+WHERE p.imdb_nconst = 'nm0634240'
+ORDER BY t.start_year, t.primary_title;
+                                                                                  QUERY PLAN                                                                                  
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=62.90..62.91 rows=3 width=32) (actual time=0.357..0.359 rows=42 loops=1)
+   Sort Key: t.start_year, t.primary_title
+   Sort Method: quicksort  Memory: 26kB
+   Buffers: shared hit=285
+   ->  Nested Loop  (cost=1.42..62.88 rows=3 width=32) (actual time=0.065..0.269 rows=42 loops=1)
+         Buffers: shared hit=279
+         ->  Nested Loop  (cost=1.28..62.42 rows=3 width=25) (actual time=0.055..0.234 rows=42 loops=1)
+               Buffers: shared hit=195
+               ->  Nested Loop  (cost=0.86..61.09 rows=3 width=8) (actual time=0.042..0.094 rows=42 loops=1)
+                     Buffers: shared hit=27
+                     ->  Index Scan using person_imdb_nconst_key on person p  (cost=0.43..8.45 rows=1 width=4) (actual time=0.027..0.027 rows=1 loops=1)
+                           Index Cond: (imdb_nconst = 'nm0634240'::text)
+                           Buffers: shared hit=4
+                     ->  Index Scan using idx_title_principal_person_id on title_principal tp  (cost=0.43..52.51 rows=13 width=12) (actual time=0.013..0.061 rows=42 loops=1)
+                           Index Cond: (person_id = p.person_id)
+                           Buffers: shared hit=23
+               ->  Index Scan using title_pkey on title t  (cost=0.42..0.44 rows=1 width=25) (actual time=0.003..0.003 rows=1 loops=42)
+                     Index Cond: (title_id = tp.title_id)
+                     Buffers: shared hit=168
+         ->  Index Scan using role_category_pkey on role_category rc  (cost=0.14..0.15 rows=1 width=15) (actual time=0.001..0.001 rows=1 loops=42)
+               Index Cond: (role_category_id = tp.role_category_id)
+               Buffers: shared hit=84
+ Planning:
+   Buffers: shared hit=217
+ Planning Time: 3.536 ms
+ Execution Time: 0.383 ms
+(26 rows)
+

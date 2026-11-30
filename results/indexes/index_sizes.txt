@@ -1,0 +1,26 @@
+
+== Indexen per tabel ==
+       tabel       |                index                | soort | herkomst  | grootte_index | grootte_tabel | pct_van_tabel 
+-------------------+-------------------------------------+-------+-----------+---------------+---------------+---------------
+ person            | idx_person_lower_primary_name       | btree | kaart 6   | 56 MB         | 106 MB        |            53
+ person            | person_imdb_nconst_key              | btree | PK/UNIQUE | 55 MB         | 106 MB        |            51
+ person            | person_pkey                         | btree | PK/UNIQUE | 39 MB         | 106 MB        |            37
+ person_profession | idx_person_profession_profession_id | btree | kaart 6   | 20 MB         | 104 MB        |            19
+ person_profession | person_profession_pkey              | btree | PK/UNIQUE | 64 MB         | 104 MB        |            62
+ title             | idx_title_lower_primary_title       | btree | kaart 6   | 14 MB         | 34 MB         |            41
+ title             | idx_title_primary_title_trgm        | gin   | kaart 6   | 21 MB         | 34 MB         |            62
+ title             | title_imdb_tconst_key               | btree | PK/UNIQUE | 12 MB         | 34 MB         |            34
+ title             | title_pkey                          | btree | PK/UNIQUE | 8608 kB       | 34 MB         |            24
+ title_genre       | idx_title_genre_genre_id            | btree | kaart 6   | 3896 kB       | 20 MB         |            19
+ title_genre       | title_genre_pkey                    | btree | PK/UNIQUE | 12 MB         | 20 MB         |            62
+ title_principal   | idx_title_principal_person_id       | btree | kaart 6   | 66 MB         | 260 MB        |            25
+ title_principal   | title_principal_pkey                | btree | PK/UNIQUE | 106 MB        | 260 MB        |            41
+(13 rows)
+
+
+== Totaal van de kaart 6-indexen ==
+ aantal | totaal 
+--------+--------
+      6 | 181 MB
+(1 row)
+
