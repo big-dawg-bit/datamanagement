@@ -23,6 +23,10 @@
 -- VACUUM na elke test: de teruggedraaide rijen blijven als "dode" rijen
 -- in de tabel en de indexen staan tot VACUUM ze opruimt. Zo start elke
 -- meting van dezelfde toestand.
+-- INDEX_CLEANUP ON: zonder die optie slaat VACUUM het opkuisen van de
+-- indexen over als minder dan ongeveer 2% van de tabelpagina's dode rijen
+-- heeft ("index scan bypassed"). Dan blijven er indexverwijzingen naar
+-- de teruggedraaide testrijen staan.
 --
 -- Let op: nextval() wordt NIET teruggedraaid. Elke titeltest verbruikt
 -- 10.000 waarden van title_id_seq. Dat geeft gaten in title_id, maar
@@ -44,7 +48,7 @@ FROM title
 ORDER BY title_id
 LIMIT 10000;
 ROLLBACK;
-VACUUM title;
+VACUUM (INDEX_CLEANUP ON) title;
 
 -- ---------------------------------------------------------------------
 \echo '=== title ZONDER indexen van kaart 6 ==='
@@ -57,7 +61,7 @@ FROM title
 ORDER BY title_id
 LIMIT 10000;
 ROLLBACK;
-VACUUM title;
+VACUUM (INDEX_CLEANUP ON) title;
 
 -- ---------------------------------------------------------------------
 \echo '=== title_principal MET indexen ==='
@@ -71,7 +75,7 @@ FROM title_principal
 ORDER BY title_id, ordering
 LIMIT 10000;
 ROLLBACK;
-VACUUM title_principal;
+VACUUM (INDEX_CLEANUP ON) title_principal;
 
 -- ---------------------------------------------------------------------
 \echo '=== title_principal ZONDER index van kaart 6 ==='
@@ -84,7 +88,7 @@ FROM title_principal
 ORDER BY title_id, ordering
 LIMIT 10000;
 ROLLBACK;
-VACUUM title_principal;
+VACUUM (INDEX_CLEANUP ON) title_principal;
 
 -- ---------------------------------------------------------------------
 \echo '=== Controle: er bleef niets achter, de indexen bestaan nog ==='

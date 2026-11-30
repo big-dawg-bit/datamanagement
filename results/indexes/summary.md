@@ -60,21 +60,58 @@ Aanmaaktijd (bron: `create_indexes.log`): van 0,2 s (title_genre) tot 2,3 s (tri
 
 Bron: `tests/index_insert_cost.sql`, drie keer uitgevoerd, ruwe uitvoer in `insert_cost/run_1.txt` t.e.m. `run_3.txt`. "Zonder" = de indexen van kaart 6 gedropt binnen dezelfde transactie (PK/UNIQUE blijven). Mediaan van drie runs.
 
+- **Insert-node** = de tijd van de stap "Insert on ..." in het plan: rijen in de tabel en in alle indexen schrijven.
+- **Execution Time** = de hele query, inclusief de foreign-keycontroles ("Trigger for constraint ...").
+
 | Tabel | Insert-node met | Insert-node zonder | Execution Time met | Execution Time zonder | WAL met | WAL zonder |
 |---|---:|---:|---:|---:|---:|---:|
-| title (lower-B-tree + trigram-GIN) | 191,037 ms | 72,106 ms | 191,091 ms | 72,143 ms | 7.489.327 bytes | 2.720.643 bytes |
-| title_principal (B-tree person_id) | 43,430 ms | 21,838 ms | 248,771 ms | 212,529 ms | 2.124.590 bytes | 1.466.464 bytes |
+| title (lower-B-tree + trigram-GIN) | 212,995 ms | 68,559 ms | 213,046 ms | 68,579 ms | 7.489.327 bytes | 2.720.643 bytes |
+| title_principal (B-tree person_id) | 36,250 ms | 16,943 ms | 230,281 ms | 184,592 ms | 2.087.114 bytes | 1.446.994 bytes |
 
 Alle runs (Insert-node / Execution Time in ms):
 
 | Test | run 1 | run 2 | run 3 |
 |---|---|---|---|
-| title met | 408,257 / 408,347 | 191,037 / 191,091 | 177,832 / 177,881 |
-| title zonder | 74,604 / 74,628 | 72,106 / 72,143 | 69,387 / 69,417 |
-| title_principal met | 211,060 / 1.008,590 | 43,430 / 225,354 | 42,416 / 248,771 |
-| title_principal zonder | 20,820 / 212,529 | 21,838 / 188,289 | 28,694 / 213,738 |
+| title met | 212,995 / 213,046 | 180,508 / 180,568 | 286,157 / 286,205 |
+| title zonder | 68,559 / 68,579 | 68,381 / 68,402 | 79,688 / 79,740 |
+| title_principal met | 48,359 / 271,753 | 35,457 / 219,011 | 36,250 / 230,281 |
+| title_principal zonder | 19,806 / 207,377 | 16,943 / 184,592 | 16,588 / 184,436 |
 
 Wat valt op:
-- **title**: 10.000 titels toevoegen duurt met de twee extra indexen 2,6 keer zo lang (191 tegenover 72 ms) en schrijft 2,8 keer zoveel WAL. Vooral de GIN-index kost: elke titel geeft tientallen trigrammen, en voor elk trigram moet een lijst bijgewerkt worden.
-- **title_principal**: het eigenlijke invoegen (de node "Insert on title_principal") duurt met de index op person_id twee keer zo lang (43 tegenover 22 ms). Op de hele query is het verschil kleiner (249 tegenover 213 ms), want het grootste deel van de tijd gaat naar de drie foreign-keycontroles ("Trigger for constraint ...", samen ongeveer 190 ms). Die staan in beide gevallen aan.
-- **Run 1** is telkens veel trager. Daar komen ook "fpi" (full page images) in de WAL voor: de eerste wijziging aan een pagina na een checkpoint schrijft de hele pagina naar de WAL. Bij title_principal met index duurde in run 1 ook de foreign-keycontrole op person_id 660 ms, tegenover ongeveer 70 ms in run 2 en 3 (waarschijnlijk koude cache van `person_pkey`, de index die die controle gebruikt).
+- **title**: 10.000 titels toevoegen duurt met de twee extra indexen 3,1 keer zo lang (213 tegenover 69 ms) en schrijft 2,8 keer zoveel naar de WAL. We hebben de twee indexen samen gemeten, niet apart. De GIN-index krijgt per titel tientallen ingangen (een per trigram), de B-tree maar een.
+- **title_principal**: het eigenlijke invoegen duurt met de index op person_id 2,1 keer zo lang (36 tegenover 17 ms). Op de hele query is het verschil kleiner (230 tegenover 185 ms, +25%), want de meeste tijd gaat naar de drie foreign-keycontroles (samen 166 tot 221 ms per run). Die staan in beide gevallen aan.
+- **WAL** is het meest stabiele getal: op een paar bytes na hetzelfde in elke run, terwijl de tijden schommelen.
+- **Sequence**: elke titeltest verbruikt 10.000 waarden van `title_id_seq`, ook al wordt de INSERT teruggedraaid. Na de metingen staat `title_id_seq` op 511.307 terwijl `max(title_id)` 391.307 is.
+
+Eerdere poging, niet gebruikt: de eerste versie van het script deed gewoon `VACUUM` na elke test. VACUUM sloeg toen het opkuisen van de indexen over ("index scan bypassed: 416 pages from table (1.23% of total) have 60000 dead item identifiers"), zodat elke run met meer dode indexverwijzingen startte. Het script gebruikt nu `VACUUM (INDEX_CLEANUP ON)` en alle runs hierboven zijn opnieuw gemeten. De oude uitvoer staat nog in de git-geschiedenis (commit 12236de).
+
+## Wanneer PostgreSQL een index bewust negeert
+
+Bron: `tests/index_ignored.sql`, drie keer uitgevoerd, ruwe uitvoer in `ignored/run_1.txt` t.e.m. `run_3.txt`. "Afgedwongen" = met `SET enable_seqscan = off` (en voor B3 ook `enable_bitmapscan = off`).
+
+| Geval | Rijen | Plan | Geschatte kost | Tijd (mediaan) | Pagina's (run 3) |
+|---|---:|---|---:|---:|---:|
+| A. `person_id <= 100` | 1.547 (0,03%) | Bitmap Heap Scan via idx_title_principal_person_id | 5.847,52 | 9,862 ms | 1.174 |
+| **B. `person_id > 100000`** | 4.280.324 (87%) | **Seq Scan** (keuze planner) | 95.228,59 | **502,566 ms** | 33.704 |
+| B2. idem, afgedwongen | 4.280.324 | Bitmap Heap Scan via de index | 149.193,31 | 711,204 ms | 40.858 |
+| B3. idem, afgedwongen | 4.280.324 | Index Scan via de index | 229.128,63 | 7.554,125 ms | 3.192.409 |
+| C. genre Western | 987 (0,2%) | Bitmap Heap Scan via idx_title_genre_genre_id | 1.520,49 | 3,875 ms | 793 |
+| **D. zes grootste genres** | 405.662 (71%) | **Seq Scan** (keuze planner) | 12.510,55 | **59,435 ms** | 2.525 |
+| D2. idem, afgedwongen | 405.662 | Bitmap Heap Scan via de index | 13.772,09 | 38,007 ms | 2.881 |
+
+Alle runs (Execution Time in ms):
+
+| Geval | run 1 | run 2 | run 3 |
+|---|---:|---:|---:|
+| A | 9,862 | 10,303 | 8,029 |
+| B | 479,356 | 570,273 | 502,566 |
+| B2 | 711,204 | 877,727 | 651,679 |
+| B3 | 8.191,939 | 7.554,125 | 7.438,620 |
+| C | 4,263 | 3,875 | 3,605 |
+| D | 66,363 | 53,298 | 59,435 |
+| D2 | 38,856 | 36,396 | 38,007 |
+
+Wat valt op:
+- **B: de planner heeft gelijk.** Voor 87% van de tabel kiest hij een Seq Scan (503 ms). Met de index afgedwongen duurt het langer: 711 ms als Bitmap Heap Scan en 7.554 ms (15 keer zo traag) als Index Scan. De Index Scan bezoekt 3,2 miljoen pagina's tegenover 33.704 voor de Seq Scan: per gevonden rij springt hij naar de tabelpagina van die rij, en dezelfde pagina wordt telkens opnieuw bezocht, omdat de tabel op film gesorteerd is en niet op persoon.
+- **Zelfde index, andere keuze**: A en B gebruiken dezelfde kolom, dezelfde index en dezelfde soort voorwaarde. Alleen het aantal rijen verschilt, en dat schat de planner vooraf uit zijn statistieken (A: geschat 1.793, echt 1.547; B: geschat 4.265.525, echt 4.280.324).
+- **D: grensgeval, hier zit de planner ernaast.** Bij 71% van title_genre kiest hij een Seq Scan (59 ms), maar de afgedwongen Bitmap Heap Scan is sneller (38 ms). De geschatte kosten lagen dicht bij elkaar (12.511 tegenover 13.772). Bij 56% (drie genres) koos de planner in een eerdere test de bitmap, na een nieuwe ANALYZE soms de Seq Scan: rond dat punt kantelt zijn keuze. Waarschijnlijke oorzaken: de planner rekent met `random_page_cost = 4` (bedoeld voor een draaiende harde schijf) terwijl hier alles in het geheugen zit, en een Seq Scan moet de `IN (...)`-lijst met zes waarden voor alle 570.603 rijen testen. Les: de planner kiest op basis van een kostenmodel, niet op basis van een echte meting. Meestal is dat juist, maar bij twee bijna gelijke plannen kan hij ernaast zitten. Het verschil is dan klein (20 ms), terwijl een verkeerd plan in geval B 7 seconden kost.

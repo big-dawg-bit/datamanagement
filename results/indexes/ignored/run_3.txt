@@ -1,0 +1,122 @@
+=== A. person_id <= 100 (weinig rijen): planner kiest de index ===
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT title_id, ordering FROM title_principal WHERE person_id <= 100;
+                                                                 QUERY PLAN                                                                  
+---------------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on title_principal  (cost=30.33..5847.52 rows=1793 width=6) (actual time=0.233..7.902 rows=1547 loops=1)
+   Recheck Cond: (person_id <= 100)
+   Heap Blocks: exact=1170
+   Buffers: shared hit=315 read=859
+   ->  Bitmap Index Scan on idx_title_principal_person_id  (cost=0.00..29.88 rows=1793 width=0) (actual time=0.124..0.125 rows=1547 loops=1)
+         Index Cond: (person_id <= 100)
+         Buffers: shared hit=3 read=1
+ Planning:
+   Buffers: shared hit=47 read=7
+ Planning Time: 1.670 ms
+ Execution Time: 8.029 ms
+(11 rows)
+
+=== B. person_id > 100000 (87% van de tabel): planner kiest Seq Scan ===
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT title_id, ordering FROM title_principal WHERE person_id > 100000;
+                                                        QUERY PLAN                                                         
+---------------------------------------------------------------------------------------------------------------------------
+ Seq Scan on title_principal  (cost=0.00..95228.59 rows=4265525 width=6) (actual time=0.009..423.291 rows=4280324 loops=1)
+   Filter: (person_id > 100000)
+   Rows Removed by Filter: 641111
+   Buffers: shared hit=13252 read=20452
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 0.054 ms
+ Execution Time: 502.566 ms
+(8 rows)
+
+=== B2. zelfde query, Seq Scan uitgeschakeld (Bitmap Heap Scan) ===
+SET enable_seqscan = off;
+SET
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT title_id, ordering FROM title_principal WHERE person_id > 100000;
+                                                                        QUERY PLAN                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on title_principal  (cost=62170.25..149193.31 rows=4265525 width=6) (actual time=166.588..572.474 rows=4280324 loops=1)
+   Recheck Cond: (person_id > 100000)
+   Heap Blocks: exact=33289
+   Buffers: shared hit=622 read=40236 written=1
+   ->  Bitmap Index Scan on idx_title_principal_person_id  (cost=0.00..61103.87 rows=4265525 width=0) (actual time=163.008..163.008 rows=4280324 loops=1)
+         Index Cond: (person_id > 100000)
+         Buffers: shared hit=1 read=7568
+ Planning Time: 0.050 ms
+ Execution Time: 651.679 ms
+(9 rows)
+
+=== B3. zelfde query, ook bitmap uitgeschakeld (Index Scan) ===
+SET enable_bitmapscan = off;
+SET
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT title_id, ordering FROM title_principal WHERE person_id > 100000;
+                                                                            QUERY PLAN                                                                             
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using idx_title_principal_person_id on title_principal  (cost=0.43..229128.63 rows=4265525 width=6) (actual time=0.053..7327.970 rows=4280324 loops=1)
+   Index Cond: (person_id > 100000)
+   Buffers: shared hit=2097765 read=1094644 written=1
+ Planning Time: 0.052 ms
+ Execution Time: 7438.620 ms
+(5 rows)
+
+RESET enable_seqscan;
+RESET
+RESET enable_bitmapscan;
+RESET
+=== C. genre Western (0,2%): planner kiest de index ===
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT title_id FROM title_genre WHERE genre_id = 27;
+                                                             QUERY PLAN                                                              
+-------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on title_genre  (cost=9.59..1520.49 rows=666 width=4) (actual time=0.180..3.558 rows=987 loops=1)
+   Recheck Cond: (genre_id = 27)
+   Heap Blocks: exact=789
+   Buffers: shared read=793
+   ->  Bitmap Index Scan on idx_title_genre_genre_id  (cost=0.00..9.42 rows=666 width=0) (actual time=0.106..0.107 rows=987 loops=1)
+         Index Cond: (genre_id = 27)
+         Buffers: shared read=4
+ Planning:
+   Buffers: shared hit=26 read=17
+ Planning Time: 1.965 ms
+ Execution Time: 3.605 ms
+(11 rows)
+
+=== D. zes grootste genres (71%): planner kiest Seq Scan ===
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT title_id FROM title_genre WHERE genre_id IN (1,6,8,9,14,25);
+                                                     QUERY PLAN                                                     
+--------------------------------------------------------------------------------------------------------------------
+ Seq Scan on title_genre  (cost=0.00..12510.55 rows=404615 width=4) (actual time=0.015..51.316 rows=405662 loops=1)
+   Filter: (genre_id = ANY ('{1,6,8,9,14,25}'::integer[]))
+   Rows Removed by Filter: 164941
+   Buffers: shared hit=789 read=1736
+ Planning:
+   Buffers: shared hit=27 read=12
+ Planning Time: 1.577 ms
+ Execution Time: 59.435 ms
+(8 rows)
+
+=== D2. zelfde query, Seq Scan uitgeschakeld (Bitmap Heap Scan) ===
+SET enable_seqscan = off;
+SET
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT title_id FROM title_genre WHERE genre_id IN (1,6,8,9,14,25);
+                                                                  QUERY PLAN                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on title_genre  (cost=4166.32..13772.09 rows=404615 width=4) (actual time=6.835..30.313 rows=405662 loops=1)
+   Recheck Cond: (genre_id = ANY ('{1,6,8,9,14,25}'::integer[]))
+   Heap Blocks: exact=2525
+   Buffers: shared hit=2533 read=348
+   ->  Bitmap Index Scan on idx_title_genre_genre_id  (cost=0.00..4065.17 rows=404615 width=0) (actual time=6.624..6.625 rows=405662 loops=1)
+         Index Cond: (genre_id = ANY ('{1,6,8,9,14,25}'::integer[]))
+         Buffers: shared hit=8 read=348
+ Planning Time: 0.064 ms
+ Execution Time: 38.007 ms
+(9 rows)
+
+RESET enable_seqscan;
+RESET
