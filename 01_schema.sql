@@ -158,7 +158,7 @@ CREATE TABLE rating_audit (
     new_average_rating numeric(3,1),          -- NULL bij DELETE
     old_num_votes      integer,
     new_num_votes      integer,
-    changed_by         text         NOT NULL DEFAULT current_user,
+    changed_by         text         NOT NULL DEFAULT session_user,  -- ingelogde gebruiker (kaart 9)
     changed_at         timestamptz  NOT NULL DEFAULT now()
 );
 
