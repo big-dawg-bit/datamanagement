@@ -40,7 +40,9 @@ Ten tables: title, rating, rating_audit, genre, title_genre, person, profession,
 - At the end of a card: update "Current state" below and list which checklist items of the card are done.
 
 ## Current state
-Cards 3, 4 and 5 done (2026-11-29): schema, importer and first import. Card 6 done (2026-11-30): indexes and execution plans. Next: card 7 (views).
+Cards 3, 4 and 5 done (2026-11-29): schema, importer and first import. Card 6 done (2026-11-30): indexes and execution plans. Card 7 done (2026-12-05): views. Next: card 8 (triggers).
+- Views: 03_views.sql has run on `imdb` (CREATE OR REPLACE, no materialized views): v_top_films_per_genre (rank() per genre, only films with num_votes >= 25000; no top-N cut, the app filters rang <= N), v_filmografie (one row per title_principal row), v_film_detail (one row per film, LEFT JOIN rating, genres and top_cast via scalar subqueries with string_agg; top_cast = actor/actress/self with ordering <= 5). All views are owned by imdb_owner and not updatable. Card 9 should GRANT on these views; a DROP VIEW loses the grants, so rerun 05 after it.
+- Card 7 built: 03_views.sql, tests/views.sql, tests/views_pushdown.sql, docs/UITLEG_views.md; results/views/ (views_output.txt, pushdown/run_1..3.txt, pushdown/summary.md). Pushdown medians: v_film_detail by tconst 0.402 ms vs 15,682 ms when forced to compute the whole view (MATERIALIZED CTE).
 - Database: local PostgreSQL 17.12, databases `imdb` and `imdb_test` (UTF8), owner role `imdb_owner` (not a superuser). `.env` holds IMDB_DSN; `.env.example` shows the format.
 - Data: title.basics, title.ratings, name.basics and title.principals (IMDb export of 2026-11-29) in data/. title.akas is not downloaded yet (needed for card 10).
 - `imdb` holds the subset --min-year 2000: 391,307 films, 1,811,131 persons, 4,921,435 title_principal rows; target tables 834 MB, staging 10 GB. ANALYZE has run.
@@ -50,4 +52,4 @@ Cards 3, 4 and 5 done (2026-11-29): schema, importer and first import. Card 6 do
 - Built: 01_schema.sql, import_imdb.py, tests/test_import.py + tests/fixtures/ (mini dataset, run against imdb_test), tests/verify_import.sql, tests/table_sizes.sql, tests/psql.py (starts psql with the connection from .env), docs/UITLEG_schema.md, docs/UITLEG_import.md, .gitattributes (*.tsv stays LF).
 - Results in results/: test output, logs of both imports, verification and table sizes.
 - Run order: `python import_imdb.py --init --min-year 2000` on an empty database (or `--skip-staging` to change the subset), then 02 to 06.
-- Does not exist yet: 03_views.sql to 06_search.sql, the Laravel site.
+- Does not exist yet: 04_triggers.sql to 06_search.sql, the Laravel site.
