@@ -1,0 +1,207 @@
+=== T1: top 10 Horror ===
+SELECT rang, primary_title, start_year, average_rating, num_votes
+FROM v_top_films_per_genre
+WHERE genre = 'Horror' AND rang <= 10
+ORDER BY rang;
+ rang |           primary_title            | start_year | average_rating | num_votes 
+------+------------------------------------+------------+----------------+-----------
+    1 | Tumbbad                            |       2018 |            8.2 |     78650
+    2 | Tae Guk Gi: The Brotherhood of War |       2004 |            8.0 |     42700
+    3 | The Blue Elephant                  |       2014 |            8.0 |     31469
+    4 | Get Out                            |       2017 |            7.8 |    847914
+    5 | Shaun of the Dead                  |       2004 |            7.8 |    648970
+    6 | Obsession                          |       2025 |            7.8 |    443246
+    7 | Let the Right One In               |       2008 |            7.8 |    242949
+    8 | Godzilla Minus Zero                |       2026 |            7.8 |     33890
+    9 | American Psycho                    |       2000 |            7.6 |    866629
+   10 | Saw                                |       2004 |            7.6 |    520936
+(10 rows)
+
+=== T2: de nummer 1 van elk genre ===
+SELECT genre, primary_title, start_year, average_rating, num_votes
+FROM v_top_films_per_genre
+WHERE rang = 1
+ORDER BY genre;
+    genre    |                 primary_title                 | start_year | average_rating | num_votes 
+-------------+-----------------------------------------------+------------+----------------+-----------
+ Action      | Attack on Titan: The Last Attack              |       2024 |            8.9 |     41391
+ Adventure   | The Lord of the Rings: The Return of the King |       2003 |            9.0 |   2210636
+ Animation   | Attack on Titan: The Last Attack              |       2024 |            8.9 |     41391
+ Biography   | David Attenborough: A Life on Our Planet      |       2020 |            8.9 |     36578
+ Comedy      | You Can See Everything                        |       2026 |            8.8 |     56405
+ Crime       | The Dark Knight                               |       2008 |            9.1 |   3254801
+ Documentary | David Attenborough: A Life on Our Planet      |       2020 |            8.9 |     36578
+ Drama       | The Lord of the Rings: The Return of the King |       2003 |            9.0 |   2210636
+ Family      | Spirited Away                                 |       2001 |            8.6 |    995199
+ Fantasy     | The Lord of the Rings: The Return of the King |       2003 |            9.0 |   2210636
+ History     | The Salt of the Earth                         |       2014 |            8.4 |     25664
+ Horror      | Tumbbad                                       |       2018 |            8.2 |     78650
+ Music       | Whiplash                                      |       2014 |            8.5 |   1195129
+ Musical     | Sita Ramam                                    |       2022 |            8.5 |     86822
+ Mystery     | Mirror Game                                   |       2016 |            8.8 |     31239
+ News        | Before the Flood                              |       2016 |            8.1 |     29855
+ Romance     | 96                                            |       2018 |            8.4 |     47285
+ Sci-Fi      | Inception                                     |       2010 |            8.8 |   2893787
+ Sport       | Jersey                                        |       2019 |            8.5 |     31018
+ Thriller    | The Dark Knight                               |       2008 |            9.1 |   3254801
+ War         | 20 Days in Mariupol                           |       2023 |            8.5 |     66235
+ Western     | Django Unchained                              |       2012 |            8.5 |   1928977
+(22 rows)
+
+=== T3: controle stemmengrens: geen enkele film onder 25.000 stemmen (verwacht 0) ===
+SELECT count(*) AS films_onder_grens
+FROM v_top_films_per_genre
+WHERE num_votes < 25000;
+ films_onder_grens 
+-------------------
+                 0
+(1 row)
+
+=== F1: filmografie van Christopher Nolan (lower() zodat de index gebruikt wordt) ===
+SELECT start_year, primary_title, role_category, job
+FROM v_filmografie
+WHERE lower(primary_name) = lower('Christopher Nolan')
+ORDER BY start_year, primary_title, role_category;
+ start_year |                  primary_title                   |  role_category  |            job            
+------------+--------------------------------------------------+-----------------+---------------------------
+       2000 | Memento                                          | director        | 
+       2000 | Memento                                          | writer          | screenplay by
+       2002 | Insomnia                                         | director        | 
+       2005 | Batman Begins                                    | director        | 
+       2005 | Batman Begins                                    | writer          | screenplay
+       2006 | The Prestige                                     | director        | 
+       2006 | The Prestige                                     | producer        | producer
+       2006 | The Prestige                                     | writer          | screenplay by
+       2008 | The Dark Knight                                  | director        | 
+       2008 | The Dark Knight                                  | producer        | producer
+       2008 | The Dark Knight                                  | writer          | screenplay
+       2010 | Inception                                        | director        | 
+       2010 | Inception                                        | producer        | producer
+       2010 | Inception                                        | writer          | written by
+       2012 | The Dark Knight Rises                            | director        | 
+       2012 | The Dark Knight Rises                            | producer        | producer
+       2012 | The Dark Knight Rises                            | writer          | screenplay by
+       2013 | Man of Steel                                     | producer        | producer
+       2013 | Man of Steel                                     | writer          | story by
+       2014 | Interstellar                                     | director        | 
+       2014 | Interstellar                                     | producer        | producer
+       2014 | Interstellar                                     | writer          | written by
+       2014 | The Science of Interstellar                      | self            | 
+       2014 | The Science of Interstellar                      | self            | 
+       2017 | Dunkirk                                          | director        | director
+       2017 | Dunkirk                                          | producer        | producer
+       2017 | Dunkirk                                          | writer          | written by
+       2020 | Tenet                                            | director        | 
+       2020 | Tenet                                            | producer        | producer
+       2020 | Tenet                                            | writer          | written by
+       2023 | Fatal Addiction: Heath Ledger                    | self            | 
+       2023 | Harry Styles: The Finishing Touch                | archive_footage | 
+       2023 | Oppenheimer                                      | director        | 
+       2023 | Oppenheimer                                      | producer        | producer
+       2023 | Oppenheimer                                      | writer          | written for the screen by
+       2023 | The Story of Our Time: The Making of Oppenheimer | self            | 
+       2023 | To End All War: Oppenheimer & the Atomic Bomb    | self            | 
+       2024 | Utan ord - I filmmusikens värld                  | self            | 
+       2025 | Hans Zimmer & Friends: Diamond in the Desert     | self            | 
+       2026 | The Odyssey                                      | director        | 
+       2026 | The Odyssey                                      | producer        | producer
+       2026 | The Odyssey                                      | writer          | written for the screen by
+(42 rows)
+
+=== F2: in hoeveel films speelt Cate Blanchett, per rolcategorie ===
+SELECT role_category, count(*) AS aantal_films
+FROM v_filmografie
+WHERE imdb_nconst = 'nm0000949'
+GROUP BY role_category
+ORDER BY aantal_films DESC;
+  role_category  | aantal_films 
+-----------------+--------------
+ actress         |           59
+ self            |            5
+ producer        |            4
+ archive_footage |            3
+(4 rows)
+
+=== F3: wie werkte mee aan Inception (zelfde view, andere richting) ===
+SELECT ordering, primary_name, role_category, characters
+FROM v_filmografie
+WHERE imdb_tconst = 'tt1375666'
+ORDER BY ordering;
+ ordering |     primary_name     |    role_category    |       characters        
+----------+----------------------+---------------------+-------------------------
+        1 | Leonardo DiCaprio    | actor               | ["Cobb"]
+        2 | Joseph Gordon-Levitt | actor               | ["Arthur"]
+        3 | Elliot Page          | actor               | ["Ariadne"]
+        4 | Ken Watanabe         | actor               | ["Saito"]
+        5 | Tom Hardy            | actor               | ["Eames"]
+        6 | Dileep Rao           | actor               | ["Yusuf"]
+        7 | Cillian Murphy       | actor               | ["Robert Fischer, Jr."]
+        8 | Tom Berenger         | actor               | ["Browning"]
+        9 | Marion Cotillard     | actress             | ["Mal"]
+       10 | Pete Postlethwaite   | actor               | ["Maurice Fischer"]
+       11 | Christopher Nolan    | director            | 
+       12 | Christopher Nolan    | writer              | 
+       13 | Christopher Nolan    | producer            | 
+       14 | Emma Thomas          | producer            | 
+       15 | Hans Zimmer          | composer            | 
+       16 | Wally Pfister        | cinematographer     | 
+       17 | Lee Smith            | editor              | 
+       18 | John Papsidera       | casting_director    | 
+       19 | Guy Hendrix Dyas     | production_designer | 
+(19 rows)
+
+=== D1: detailpagina van Inception ===
+Expanded display is on.
+SELECT *
+FROM v_film_detail
+WHERE imdb_tconst = 'tt1375666';
+-[ RECORD 1 ]---+------------------------------------------------------------------------------
+title_id        | 86933
+imdb_tconst     | tt1375666
+primary_title   | Inception
+start_year      | 2010
+runtime_minutes | 148
+genres          | Adventure, Sci-Fi, Thriller
+average_rating  | 8.8
+num_votes       | 2893787
+top_cast        | Leonardo DiCaprio, Joseph Gordon-Levitt, Elliot Page, Ken Watanabe, Tom Hardy
+
+Expanded display is off.
+=== D2: zoekresultaat "titel begint met harry potter", met genres en cast ===
+SELECT start_year, primary_title, genres, average_rating, top_cast
+FROM v_film_detail
+WHERE lower(primary_title) LIKE 'harry potter%'
+ORDER BY start_year;
+ start_year |                      primary_title                      |           genres           | average_rating |                                      top_cast                                       
+------------+---------------------------------------------------------+----------------------------+----------------+-------------------------------------------------------------------------------------
+       2001 | Harry Potter and the Sorcerer's Stone                   | Adventure, Family, Fantasy |            7.7 | Daniel Radcliffe, Rupert Grint, Emma Watson, Richard Harris, Maggie Smith
+       2002 | Harry Potter and the Chamber of Secrets                 | Adventure, Family, Fantasy |            7.5 | Daniel Radcliffe, Rupert Grint, Emma Watson, Richard Harris, Richard Griffiths
+       2004 | Harry Potter and the Prisoner of Azkaban                | Adventure, Family, Fantasy |            8.0 | Daniel Radcliffe, Emma Watson, Rupert Grint, Richard Griffiths, Pam Ferris
+       2005 | Harry Potter: A Spirit Conspiracy?                      | Documentary                |                | Dave Hunt, Caryl Matrisciana, Christian J. Pinto, Joe Schimmel
+       2005 | Harry Potter and the Goblet of Fire                     | Adventure, Family, Fantasy |            7.7 | Daniel Radcliffe, Emma Watson, Rupert Grint, Eric Sykes, Timothy Spall
+       2006 | Harry Potter und ein Stein                              | Comedy                     |            8.6 | Coldmirror
+       2007 | Harry Potter and the Order of the Phoenix               | Adventure, Family, Fantasy |            7.5 | Daniel Radcliffe, Emma Watson, Rupert Grint, Brendan Gleeson, Harry Melling
+       2008 | Harry Potter and the Chamber of Secrets                 | Comedy                     |            5.4 | Bill Corbett, Kevin Murphy, Michael J. Nelson
+       2008 | Harry Potter and the Prisoner of Azkaban                | Comedy                     |                | Bill Corbett, Kevin Murphy, Michael J. Nelson
+       2008 | Harry Potter und der geheime Pornokeller                | Comedy                     |            8.7 | Coldmirror
+       2008 | Harry Potter und der Plastikpokal                       | Comedy                     |            8.3 | Coldmirror
+       2009 | Harry Potter and the Half-Blood Prince                  | Adventure, Family, Fantasy |            7.6 | Daniel Radcliffe, Emma Watson, Rupert Grint, Michael Gambon, Dave Legeno
+       2010 | Harry Potter and the Deathly Hallows: Part 1            | Adventure, Family, Fantasy |            7.7 | Daniel Radcliffe, Emma Watson, Rupert Grint, Bill Nighy, Richard Griffiths
+       2011 | Harry Potter and the Deathly Hallows: Part 2            | Adventure, Family, Fantasy |            8.1 | Daniel Radcliffe, Emma Watson, Rupert Grint, Michael Gambon, Ralph Fiennes
+       2012 | Harry Potter and the Untold Stories of Hogwarts         | Adventure, Comedy, Fantasy |            3.6 | Ryan Glista, Forrest Grover, Grace Leonardi, Sarah Messeck, Lorianna Sykes
+       2017 | Harry Potter: A History of Magic                        | Documentary                |            7.0 | Imelda Staunton, Warwick Davis, Evanna Lynch, Miriam Margolyes, David Thewlis
+       2024 | Harry Potterkin a Kamen bolseviku                       | Comedy                     |                | 
+       2024 | Harry Potter and the Stone                              | Comedy, Fantasy            |            7.6 | Cooper Atkinson, Cooper Atkinson, Cooper Atkinson, Lea Chicosky, Tyler Motley Ellis
+       2026 | Harry Potter and the Sorcerer's Stone in Shared Reality | Action, Adventure, Fantasy |                | 
+(19 rows)
+
+=== D3: controle: precies een rij per film (beide tellingen gelijk), en films zonder score blijven erin ===
+SELECT (SELECT count(*) FROM title)                  AS films_in_title,
+       count(*)                                       AS rijen_in_view,
+       count(*) FILTER (WHERE average_rating IS NULL) AS zonder_score
+FROM v_film_detail;
+ films_in_title | rijen_in_view | zonder_score 
+----------------+---------------+--------------
+         391307 |        391307 |       174052
+(1 row)
+
