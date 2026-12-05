@@ -4,7 +4,7 @@
 --
 -- Een view is een opgeslagen query: er zit geen data in. Elke keer dat
 -- iemand SELECT doet op een view, voert PostgreSQL de query eronder uit
--- op de tabellen van dat moment. De applicatie (Laravel, kaart 10) leest
+-- op de tabellen van dat moment. De applicatie (Laravel, kaart 11) leest
 -- alleen uit deze views en hoeft de joins dus niet te kennen.
 --
 -- Bevat:

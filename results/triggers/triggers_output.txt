@@ -1,0 +1,111 @@
+=== Begintoestand ===
+SELECT r.average_rating, r.num_votes, t.imdb_tconst, t.primary_title
+FROM rating r JOIN title t USING (title_id)
+WHERE title_id = 86933;
+ average_rating | num_votes | imdb_tconst | primary_title 
+----------------+-----------+-------------+---------------
+            8.8 |   2893787 | tt1375666   | Inception
+(1 row)
+
+SELECT count(*) AS auditrijen FROM rating_audit;
+ auditrijen 
+------------
+          0
+(1 row)
+
+BEGIN;
+BEGIN
+=== A1 audit, mag: score en stemmen veranderen -> een auditrij ===
+UPDATE rating SET average_rating = 8.9, num_votes = num_votes + 100
+WHERE title_id = 86933;
+UPDATE 1
+SELECT title_id, operation, old_average_rating, new_average_rating,
+       old_num_votes, new_num_votes, changed_by,
+       changed_at = now() AS changed_at_is_now
+FROM rating_audit ORDER BY rating_audit_id;
+ title_id | operation | old_average_rating | new_average_rating | old_num_votes | new_num_votes | changed_by | changed_at_is_now 
+----------+-----------+--------------------+--------------------+---------------+---------------+------------+-------------------
+    86933 | UPDATE    |                8.8 |                8.9 |       2893787 |       2893887 | imdb_owner | t
+(1 row)
+
+=== A2 audit, overgeslagen: UPDATE die niets verandert -> geen auditrij ===
+UPDATE rating SET average_rating = average_rating, num_votes = num_votes
+WHERE title_id = 86933;
+UPDATE 1
+SELECT count(*) AS auditrijen FROM rating_audit;
+ auditrijen 
+------------
+          1
+(1 row)
+
+=== V1 stemmen, mag: aantal stemmen stijgt ===
+UPDATE rating SET num_votes = num_votes + 10
+WHERE title_id = 86933;
+UPDATE 1
+SELECT num_votes FROM rating WHERE title_id = 86933;
+ num_votes 
+-----------
+   2893897
+(1 row)
+
+SELECT count(*) AS auditrijen FROM rating_audit;
+ auditrijen 
+------------
+          2
+(1 row)
+
+=== V2 stemmen, geblokkeerd: aantal stemmen daalt ===
+UPDATE rating SET num_votes = 1000
+WHERE title_id = 86933;
+psql:tests/triggers.sql:79: ERROR:  num_votes mag niet dalen (title_id 86933: van 2893897 naar 1000)
+CONTEXT:  PL/pgSQL function fn_rating_votes_guard() line 4 at RAISE
+SELECT num_votes FROM rating WHERE title_id = 86933;
+ num_votes 
+-----------
+   2893897
+(1 row)
+
+SELECT count(*) AS auditrijen FROM rating_audit;
+ auditrijen 
+------------
+          2
+(1 row)
+
+=== T1 tconst, mag: een andere kolom van title wijzigen ===
+UPDATE title SET primary_title = 'Inception (test)'
+WHERE title_id = 86933;
+UPDATE 1
+SELECT imdb_tconst, primary_title FROM title WHERE title_id = 86933;
+ imdb_tconst |  primary_title   
+-------------+------------------
+ tt1375666   | Inception (test)
+(1 row)
+
+=== T2 tconst, geblokkeerd: imdb_tconst wijzigen ===
+UPDATE title SET imdb_tconst = 'tt9999999'
+WHERE title_id = 86933;
+psql:tests/triggers.sql:98: ERROR:  imdb_tconst mag niet wijzigen (title_id 86933: tt1375666 -> tt9999999)
+CONTEXT:  PL/pgSQL function fn_title_tconst_lock() line 4 at RAISE
+SELECT imdb_tconst, primary_title FROM title WHERE title_id = 86933;
+ imdb_tconst |  primary_title   
+-------------+------------------
+ tt1375666   | Inception (test)
+(1 row)
+
+ROLLBACK;
+ROLLBACK
+=== Eindtoestand na ROLLBACK: alles terug zoals in het begin ===
+SELECT r.average_rating, r.num_votes, t.imdb_tconst, t.primary_title
+FROM rating r JOIN title t USING (title_id)
+WHERE title_id = 86933;
+ average_rating | num_votes | imdb_tconst | primary_title 
+----------------+-----------+-------------+---------------
+            8.8 |   2893787 | tt1375666   | Inception
+(1 row)
+
+SELECT count(*) AS auditrijen FROM rating_audit;
+ auditrijen 
+------------
+          0
+(1 row)
+
