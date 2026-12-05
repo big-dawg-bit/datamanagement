@@ -1,0 +1,186 @@
+ANALYZE
+=== P1: v_film_detail, WHERE imdb_tconst (pushdown) ===
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT *
+FROM v_film_detail
+WHERE imdb_tconst = 'tt1375666';
+                                                                              QUERY PLAN                                                                              
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Nested Loop Left Join  (cost=0.84..60.21 rows=1 width=113) (actual time=0.371..0.373 rows=1 loops=1)
+   Buffers: shared hit=25 read=13
+   ->  Index Scan using title_imdb_tconst_key on title t  (cost=0.42..8.44 rows=1 width=39) (actual time=0.076..0.077 rows=1 loops=1)
+         Index Cond: (imdb_tconst = 'tt1375666'::text)
+         Buffers: shared read=4
+   ->  Index Scan using rating_pkey on rating r  (cost=0.42..8.44 rows=1 width=14) (actual time=0.029..0.029 rows=1 loops=1)
+         Index Cond: (title_id = t.title_id)
+         Buffers: shared hit=2 read=2
+   SubPlan 1
+     ->  Aggregate  (cost=5.86..5.87 rows=1 width=32) (actual time=0.108..0.110 rows=1 loops=1)
+           Buffers: shared hit=3 read=2
+           ->  Sort  (cost=5.85..5.85 rows=2 width=7) (actual time=0.097..0.098 rows=3 loops=1)
+                 Sort Key: g.name
+                 Sort Method: quicksort  Memory: 25kB
+                 Buffers: shared hit=3 read=2
+                 ->  Hash Join  (cost=4.48..5.84 rows=2 width=7) (actual time=0.073..0.078 rows=3 loops=1)
+                       Hash Cond: (g.genre_id = tg.genre_id)
+                       Buffers: shared hit=3 read=2
+                       ->  Seq Scan on genre g  (cost=0.00..1.27 rows=27 width=11) (actual time=0.010..0.012 rows=27 loops=1)
+                             Buffers: shared hit=1
+                       ->  Hash  (cost=4.46..4.46 rows=2 width=4) (actual time=0.047..0.048 rows=3 loops=1)
+                             Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                             Buffers: shared hit=2 read=2
+                             ->  Index Only Scan using title_genre_pkey on title_genre tg  (cost=0.42..4.46 rows=2 width=4) (actual time=0.040..0.041 rows=3 loops=1)
+                                   Index Cond: (title_id = t.title_id)
+                                   Heap Fetches: 0
+                                   Buffers: shared hit=2 read=2
+   SubPlan 2
+     ->  Aggregate  (cost=37.45..37.46 rows=1 width=32) (actual time=0.144..0.145 rows=1 loops=1)
+           Buffers: shared hit=20 read=5
+           ->  Nested Loop  (cost=0.86..37.44 rows=2 width=16) (actual time=0.097..0.142 rows=5 loops=1)
+                 Buffers: shared hit=20 read=5
+                 ->  Nested Loop  (cost=0.43..20.55 rows=2 width=6) (actual time=0.088..0.091 rows=5 loops=1)
+                       Join Filter: (rc.role_category_id = tp.role_category_id)
+                       Buffers: shared hit=1 read=4
+                       ->  Index Scan using title_principal_pkey on title_principal tp  (cost=0.43..19.07 rows=7 width=10) (actual time=0.062..0.063 rows=5 loops=1)
+                             Index Cond: ((title_id = t.title_id) AND (ordering <= 5))
+                             Buffers: shared hit=1 read=3
+                       ->  Materialize  (cost=0.00..1.19 rows=3 width=4) (actual time=0.005..0.005 rows=1 loops=5)
+                             Buffers: shared read=1
+                             ->  Seq Scan on role_category rc  (cost=0.00..1.18 rows=3 width=4) (actual time=0.021..0.021 rows=1 loops=1)
+                                   Filter: (name = ANY ('{actor,actress,self}'::text[]))
+                                   Buffers: shared read=1
+                 ->  Index Scan using person_pkey on person p  (cost=0.43..8.45 rows=1 width=18) (actual time=0.010..0.010 rows=1 loops=5)
+                       Index Cond: (person_id = tp.person_id)
+                       Buffers: shared hit=19 read=1
+ Planning:
+   Buffers: shared hit=218 read=43
+ Planning Time: 6.300 ms
+ Execution Time: 0.504 ms
+(50 rows)
+
+=== P2: zelfde vraag, maar eerst de hele view berekenen (MATERIALIZED CTE, geen pushdown) ===
+EXPLAIN (ANALYZE, BUFFERS)
+WITH hele_view AS MATERIALIZED (
+    SELECT * FROM v_film_detail
+)
+SELECT *
+FROM hele_view
+WHERE imdb_tconst = 'tt1375666';
+                                                                                    QUERY PLAN                                                                                     
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ CTE Scan on hele_view  (cost=16978403.49..16987207.89 rows=1 width=154) (actual time=10055.028..14576.989 rows=1 loops=1)
+   Filter: (imdb_tconst = 'tt1375666'::text)
+   Rows Removed by Filter: 391306
+   Buffers: shared hit=8319619 read=389088, temp read=1923 written=8083
+   CTE hele_view
+     ->  Hash Left Join  (cost=7124.24..16978403.49 rows=391307 width=113) (actual time=79.716..14200.805 rows=391307 loops=1)
+           Hash Cond: (t.title_id = r.title_id)
+           Buffers: shared hit=8319619 read=389088, temp read=1923 written=1923
+           ->  Seq Scan on title t  (cost=0.00..8424.07 rows=391307 width=39) (actual time=0.046..119.900 rows=391307 loops=1)
+                 Buffers: shared read=4511
+           ->  Hash  (cost=3347.55..3347.55 rows=217255 width=14) (actual time=78.633..78.635 rows=217255 loops=1)
+                 Buckets: 262144  Batches: 2  Memory Usage: 7156kB
+                 Buffers: shared hit=1 read=1174, temp written=475
+                 ->  Seq Scan on rating r  (cost=0.00..3347.55 rows=217255 width=14) (actual time=0.060..30.904 rows=217255 loops=1)
+                       Buffers: shared hit=1 read=1174
+           SubPlan 1
+             ->  Aggregate  (cost=5.86..5.87 rows=1 width=32) (actual time=0.012..0.012 rows=1 loops=391307)
+                   Buffers: shared hit=1542691 read=3410
+                   ->  Sort  (cost=5.85..5.85 rows=2 width=7) (actual time=0.011..0.011 rows=1 loops=391307)
+                         Sort Key: g.name
+                         Sort Method: quicksort  Memory: 25kB
+                         Buffers: shared hit=1542691 read=3410
+                         ->  Hash Join  (cost=4.48..5.84 rows=2 width=7) (actual time=0.004..0.006 rows=1 loops=391307)
+                               Hash Cond: (g.genre_id = tg.genre_id)
+                               Buffers: shared hit=1542691 read=3410
+                               ->  Seq Scan on genre g  (cost=0.00..1.27 rows=27 width=11) (actual time=0.001..0.002 rows=27 loops=372179)
+                                     Buffers: shared hit=372179
+                               ->  Hash  (cost=4.46..4.46 rows=2 width=4) (actual time=0.002..0.002 rows=1 loops=391307)
+                                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                     Buffers: shared hit=1170512 read=3410
+                                     ->  Index Only Scan using title_genre_pkey on title_genre tg  (cost=0.42..4.46 rows=2 width=4) (actual time=0.001..0.002 rows=1 loops=391307)
+                                           Index Cond: (title_id = t.title_id)
+                                           Heap Fetches: 0
+                                           Buffers: shared hit=1170512 read=3410
+           SubPlan 2
+             ->  Aggregate  (cost=37.45..37.46 rows=1 width=32) (actual time=0.022..0.022 rows=1 loops=391307)
+                   Buffers: shared hit=6776927 read=379993
+                   ->  Nested Loop  (cost=0.86..37.44 rows=2 width=16) (actual time=0.008..0.021 rows=4 loops=391307)
+                         Buffers: shared hit=6776927 read=379993
+                         ->  Nested Loop  (cost=0.43..20.55 rows=2 width=6) (actual time=0.004..0.006 rows=4 loops=391307)
+                               Join Filter: (rc.role_category_id = tp.role_category_id)
+                               Rows Removed by Join Filter: 5
+                               Buffers: shared hit=1473120 read=94296
+                               ->  Index Scan using title_principal_pkey on title_principal tp  (cost=0.43..19.07 rows=7 width=10) (actual time=0.003..0.004 rows=5 loops=391307)
+                                     Index Cond: ((title_id = t.title_id) AND (ordering <= 5))
+                                     Buffers: shared hit=1473119 read=94296
+                               ->  Materialize  (cost=0.00..1.19 rows=3 width=4) (actual time=0.000..0.000 rows=2 loops=1821466)
+                                     Buffers: shared hit=1
+                                     ->  Seq Scan on role_category rc  (cost=0.00..1.18 rows=3 width=4) (actual time=0.011..0.015 rows=3 loops=1)
+                                           Filter: (name = ANY ('{actor,actress,self}'::text[]))
+                                           Rows Removed by Filter: 10
+                                           Buffers: shared hit=1
+                         ->  Index Scan using person_pkey on person p  (cost=0.43..8.45 rows=1 width=18) (actual time=0.004..0.004 rows=1 loops=1397376)
+                               Index Cond: (person_id = tp.person_id)
+                               Buffers: shared hit=5303807 read=285697
+ Planning:
+   Buffers: shared hit=37
+ Planning Time: 0.668 ms
+ Execution Time: 14589.245 ms
+(59 rows)
+
+=== P3: v_top_films_per_genre, WHERE genre en rang (pushdown onder de window function) ===
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT rang, primary_title, average_rating, num_votes
+FROM v_top_films_per_genre
+WHERE genre = 'Horror' AND rang <= 10;
+                                                                                        QUERY PLAN                                                                                         
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Subquery Scan on v_top_films_per_genre  (cost=7460.32..7501.21 rows=290 width=37) (actual time=59.747..63.504 rows=10 loops=1)
+   Buffers: shared hit=1792 read=4869
+   ->  WindowAgg  (cost=7460.32..7498.31 rows=290 width=82) (actual time=59.747..63.502 rows=10 loops=1)
+         Run Condition: (rank() OVER (?) <= 10)
+         Buffers: shared hit=1792 read=4869
+         ->  Gather Merge  (cost=7460.18..7493.24 rows=290 width=36) (actual time=59.727..63.476 rows=11 loops=1)
+               Workers Planned: 1
+               Workers Launched: 1
+               Buffers: shared hit=1792 read=4869
+               ->  Sort  (cost=6460.17..6460.60 rows=171 width=36) (actual time=29.668..29.670 rows=6 loops=2)
+                     Sort Key: r.average_rating DESC, r.num_votes DESC
+                     Sort Method: quicksort  Memory: 62kB
+                     Buffers: shared hit=1792 read=4869
+                     Worker 0:  Sort Method: quicksort  Memory: 25kB
+                     ->  Nested Loop  (cost=3561.77..6453.83 rows=171 width=36) (actual time=13.702..29.327 rows=365 loops=2)
+                           Buffers: shared hit=1778 read=4869
+                           ->  Hash Join  (cost=3561.35..6347.85 rows=221 width=25) (actual time=13.689..24.214 rows=365 loops=2)
+                                 Hash Cond: (r.title_id = tg.title_id)
+                                 Buffers: shared hit=1 read=3726
+                                 ->  Parallel Seq Scan on rating r  (cost=0.00..2772.46 rows=3154 width=14) (actual time=0.010..9.705 rows=2642 loops=2)
+                                       Filter: (num_votes >= 25000)
+                                       Rows Removed by Filter: 105986
+                                       Buffers: shared read=1175
+                                 ->  Hash  (cost=3297.19..3297.19 rows=21133 width=11) (actual time=27.294..27.295 rows=28144 loops=1)
+                                       Buckets: 32768  Batches: 1  Memory Usage: 1466kB
+                                       Buffers: shared hit=1 read=2551
+                                       ->  Nested Loop  (cost=257.31..3297.19 rows=21133 width=11) (actual time=0.991..21.787 rows=28144 loops=1)
+                                             Buffers: shared hit=1 read=2551
+                                             ->  Seq Scan on genre g  (cost=0.00..1.34 rows=1 width=11) (actual time=0.009..0.013 rows=1 loops=1)
+                                                   Filter: (name = 'Horror'::text)
+                                                   Rows Removed by Filter: 26
+                                                   Buffers: shared hit=1
+                                             ->  Bitmap Heap Scan on title_genre tg  (cost=257.31..3067.61 rows=22824 width=8) (actual time=0.981..19.250 rows=28144 loops=1)
+                                                   Recheck Cond: (g.genre_id = genre_id)
+                                                   Heap Blocks: exact=2524
+                                                   Buffers: shared read=2551
+                                                   ->  Bitmap Index Scan on idx_title_genre_genre_id  (cost=0.00..251.61 rows=22824 width=0) (actual time=0.761..0.761 rows=28144 loops=1)
+                                                         Index Cond: (genre_id = g.genre_id)
+                                                         Buffers: shared read=27
+                           ->  Index Scan using title_pkey on title t  (cost=0.42..0.48 rows=1 width=23) (actual time=0.013..0.013 rows=1 loops=730)
+                                 Index Cond: (title_id = tg.title_id)
+                                 Buffers: shared hit=1777 read=1143
+ Planning:
+   Buffers: shared hit=59 read=33
+ Planning Time: 0.748 ms
+ Execution Time: 63.847 ms
+(46 rows)
+
