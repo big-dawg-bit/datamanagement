@@ -86,23 +86,45 @@ EXECUTE FUNCTION fn_rating_votes_guard();
 -- geeft NULL, niet true). Onze kolommen zijn NOT NULL, maar zo blijft
 -- het juist als dat ooit verandert.
 --
--- changed_by en changed_at vullen we niet zelf in: de DEFAULT van de
--- kolom doet dat (current_user en now(), zie 01_schema.sql).
--- now() is het begin van de transactie: alle wijzigingen uit dezelfde
--- transactie krijgen hetzelfde tijdstip.
+-- SECURITY DEFINER (kaart 9): de functie draait met de rechten van haar
+-- eigenaar (imdb_owner), niet met die van wie de UPDATE doet. Zo kan de
+-- rol editor een score aanpassen en komt de auditrij er toch, terwijl
+-- editor zelf GEEN INSERT-recht op rating_audit heeft. Hij kan de log
+-- dus niet zelf vervalsen. Zie docs/UITLEG_security.md.
+-- Twee voorzorgen die bij SECURITY DEFINER horen:
+--   SET search_path = pg_catalog, pg_temp
+--       anders zou iemand een eigen object met dezelfde naam in een
+--       schema vooraan zijn search_path kunnen zetten, en dan draait DAT
+--       met de rechten van imdb_owner. Daarom ook public.rating_audit
+--       voluit. pg_temp staat bewust laatst.
+--   REVOKE EXECUTE ... FROM PUBLIC (in 05_security.sql)
+--       wie EXECUTE heeft, mag de functie aan een EIGEN tabel hangen
+--       als trigger en zo valse auditrijen laten schrijven.
+--
+-- changed_by = session_user, en NIET de kolomdefault current_user:
+-- binnen een SECURITY DEFINER-functie is current_user de eigenaar
+-- (imdb_owner). session_user is de gebruiker die ingelogd is, en die
+-- verandert ook niet met SET ROLE: admin_user kan zich zo niet als
+-- editor laten loggen.
+-- changed_at vult de kolomdefault now() in: het begin van de transactie,
+-- dus alle wijzigingen uit dezelfde transactie krijgen hetzelfde tijdstip.
 CREATE OR REPLACE FUNCTION fn_rating_audit()
 RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
 AS $$
 BEGIN
     IF (OLD.average_rating, OLD.num_votes)
        IS DISTINCT FROM (NEW.average_rating, NEW.num_votes) THEN
-        INSERT INTO rating_audit (title_id, operation,
-                                  old_average_rating, new_average_rating,
-                                  old_num_votes, new_num_votes)
+        INSERT INTO public.rating_audit (title_id, operation,
+                                         old_average_rating, new_average_rating,
+                                         old_num_votes, new_num_votes,
+                                         changed_by)
         VALUES (NEW.title_id, 'UPDATE',
                 OLD.average_rating, NEW.average_rating,
-                OLD.num_votes, NEW.num_votes);
+                OLD.num_votes, NEW.num_votes,
+                session_user);
     END IF;
 
     -- Bij een AFTER-trigger wordt de return-waarde genegeerd: de rij is

@@ -1,0 +1,120 @@
+=== 1. Rechten op databank, schema, tabellen, views, sequences, functies en kolommen ===
+WITH acl AS (
+    SELECT 'database' AS soort, d.datname AS object, d.datdba AS eigenaar, d.datacl AS acl
+    FROM pg_database d WHERE d.datname = current_database()
+  UNION ALL
+    SELECT 'schema', n.nspname, n.nspowner, n.nspacl
+    FROM pg_namespace n WHERE n.nspname = 'public'
+  UNION ALL
+    SELECT CASE c.relkind WHEN 'r' THEN 'tabel' WHEN 'v' THEN 'view'
+                          WHEN 'S' THEN 'sequence' ELSE c.relkind::text END,
+           c.relname, c.relowner, c.relacl
+    FROM pg_class c
+    WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'v', 'S')
+  UNION ALL
+    SELECT 'functie', p.proname || '()', p.proowner, p.proacl
+    FROM pg_proc p
+    WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'fn\_%'
+  UNION ALL
+    SELECT 'kolom', c.relname || '.' || a.attname, c.relowner, a.attacl
+    FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
+    WHERE c.relnamespace = 'public'::regnamespace AND a.attacl IS NOT NULL
+)
+SELECT acl.soort,
+       acl.object,
+       CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE pg_get_userbyid(x.grantee) END AS wie,
+       string_agg(x.privilege_type, ', ' ORDER BY x.privilege_type) AS rechten
+FROM acl
+CROSS JOIN LATERAL aclexplode(acl.acl) AS x
+WHERE x.grantee <> acl.eigenaar
+  AND acl.object NOT LIKE 'stg\_%'           -- staging: alleen dba, zie 05_security.sql
+GROUP BY acl.soort, acl.object, x.grantee
+ORDER BY wie, acl.soort, acl.object;
+  soort   |         object          |   wie    |                                 rechten                                 
+----------+-------------------------+----------+-------------------------------------------------------------------------
+ database | imdb                    | app_read | CONNECT
+ schema   | public                  | app_read | USAGE
+ view     | v_film_detail           | app_read | SELECT
+ view     | v_filmografie           | app_read | SELECT
+ view     | v_top_films_per_genre   | app_read | SELECT
+ database | imdb                    | dba      | CONNECT, CREATE, TEMPORARY
+ functie  | fn_rating_audit()       | dba      | EXECUTE
+ functie  | fn_rating_votes_guard() | dba      | EXECUTE
+ functie  | fn_title_tconst_lock()  | dba      | EXECUTE
+ schema   | public                  | dba      | CREATE, USAGE
+ sequence | genre_id_seq            | dba      | SELECT, UPDATE, USAGE
+ sequence | person_id_seq           | dba      | SELECT, UPDATE, USAGE
+ sequence | profession_id_seq       | dba      | SELECT, UPDATE, USAGE
+ sequence | rating_audit_id_seq     | dba      | SELECT, UPDATE, USAGE
+ sequence | role_category_id_seq    | dba      | SELECT, UPDATE, USAGE
+ sequence | title_id_seq            | dba      | SELECT, UPDATE, USAGE
+ tabel    | genre                   | dba      | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | person                  | dba      | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | person_profession       | dba      | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | profession              | dba      | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | rating                  | dba      | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | rating_audit            | dba      | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | role_category           | dba      | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | title                   | dba      | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | title_genre             | dba      | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | title_principal         | dba      | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ view     | v_film_detail           | dba      | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ view     | v_filmografie           | dba      | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ view     | v_top_films_per_genre   | dba      | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ database | imdb                    | editor   | CONNECT
+ kolom    | rating.average_rating   | editor   | UPDATE
+ kolom    | rating.num_votes        | editor   | UPDATE
+ schema   | public                  | editor   | USAGE
+ tabel    | genre                   | editor   | SELECT
+ tabel    | person                  | editor   | SELECT
+ tabel    | person_profession       | editor   | SELECT
+ tabel    | profession              | editor   | SELECT
+ tabel    | rating                  | editor   | SELECT
+ tabel    | rating_audit            | editor   | SELECT
+ tabel    | role_category           | editor   | SELECT
+ tabel    | title                   | editor   | SELECT
+ tabel    | title_genre             | editor   | SELECT
+ tabel    | title_principal         | editor   | SELECT
+ view     | v_film_detail           | editor   | SELECT
+ view     | v_filmografie           | editor   | SELECT
+ view     | v_top_films_per_genre   | editor   | SELECT
+(46 rows)
+
+=== 2. Wie is lid van welke rol ===
+SELECT r.rolname  AS rol,
+       m.rolname  AS lid,
+       am.inherit_option AS inherit,
+       am.set_option     AS set,
+       am.admin_option   AS admin
+FROM pg_auth_members am
+JOIN pg_roles r ON r.oid = am.roleid
+JOIN pg_roles m ON m.oid = am.member
+WHERE r.rolname IN ('app_read', 'editor', 'dba')
+ORDER BY r.rolname, m.rolname;
+   rol    |     lid     | inherit | set | admin 
+----------+-------------+---------+-----+-------
+ app_read | app_user    | t       | t   | f
+ app_read | imdb_owner  | f       | t   | f
+ dba      | admin_user  | t       | t   | f
+ dba      | imdb_owner  | f       | t   | f
+ editor   | editor_user | t       | t   | f
+ editor   | imdb_owner  | f       | t   | f
+(6 rows)
+
+=== 3. Standaardrechten voor objecten die imdb_owner later maakt ===
+SELECT pg_get_userbyid(d.defaclrole) AS voor_objecten_van,
+       CASE WHEN d.defaclnamespace = 0 THEN '(alle schemas)'     -- 0 = globaal
+            ELSE d.defaclnamespace::regnamespace::text END AS schema,
+       CASE d.defaclobjtype WHEN 'r' THEN 'tabellen en views' WHEN 'S' THEN 'sequences'
+                            WHEN 'f' THEN 'functies' ELSE d.defaclobjtype::text END AS soort,
+       d.defaclacl AS acl
+FROM pg_default_acl d
+ORDER BY 2, 3;
+ voor_objecten_van |     schema     |       soort       |                      acl                      
+-------------------+----------------+-------------------+-----------------------------------------------
+ imdb_owner        | (alle schemas) | functies          | {imdb_owner=X/imdb_owner}
+ imdb_owner        | public         | functies          | {dba=X/imdb_owner}
+ imdb_owner        | public         | sequences         | {dba=rwU/imdb_owner}
+ imdb_owner        | public         | tabellen en views | {editor=r/imdb_owner,dba=arwdDxtm/imdb_owner}
+(4 rows)
+

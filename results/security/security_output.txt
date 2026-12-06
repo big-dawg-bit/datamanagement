@@ -1,0 +1,104 @@
+BEGIN;
+BEGIN
+=== app_read ===
+SET ROLE app_read;
+SET
+SELECT current_user, session_user;
+ current_user | session_user 
+--------------+--------------
+ app_read     | imdb_owner
+(1 row)
+
+--- app_read, mag: lezen uit een view ---
+SELECT primary_title, genres, average_rating, top_cast
+FROM v_film_detail WHERE imdb_tconst = 'tt1375666';
+ primary_title |           genres            | average_rating |                                   top_cast                                    
+---------------+-----------------------------+----------------+-------------------------------------------------------------------------------
+ Inception     | Adventure, Sci-Fi, Thriller |            8.8 | Leonardo DiCaprio, Joseph Gordon-Levitt, Elliot Page, Ken Watanabe, Tom Hardy
+(1 row)
+
+--- app_read, geweigerd: rechtstreeks uit een tabel lezen ---
+SELECT primary_title FROM title WHERE imdb_tconst = 'tt1375666';
+psql:tests/security.sql:43: ERROR:  permission denied for table title
+RESET ROLE;
+RESET
+=== bewijs: een view draait met de rechten van zijn eigenaar ===
+SELECT viewname, viewowner FROM pg_views WHERE viewname = 'v_film_detail';
+   viewname    | viewowner  
+---------------+------------
+ v_film_detail | imdb_owner
+(1 row)
+
+ALTER VIEW v_film_detail SET (security_invoker = on);
+ALTER VIEW
+SET ROLE app_read;
+SET
+SELECT primary_title FROM v_film_detail WHERE imdb_tconst = 'tt1375666';
+psql:tests/security.sql:62: ERROR:  permission denied for table title
+RESET ROLE;
+RESET
+ALTER VIEW v_film_detail RESET (security_invoker);
+ALTER VIEW
+=== editor ===
+SET ROLE editor;
+SET
+--- editor, mag: num_votes en average_rating wijzigen ---
+UPDATE rating SET num_votes = num_votes + 1, average_rating = 8.9
+WHERE title_id = 86933;
+UPDATE 1
+SELECT old_average_rating, new_average_rating, old_num_votes, new_num_votes, changed_by
+FROM rating_audit;
+ old_average_rating | new_average_rating | old_num_votes | new_num_votes | changed_by 
+--------------------+--------------------+---------------+---------------+------------
+                8.8 |                8.9 |       2893787 |       2893788 | imdb_owner
+(1 row)
+
+--- editor, geweigerd: een andere kolom van rating wijzigen (kolomrecht) ---
+UPDATE rating SET title_id = title_id WHERE title_id = 86933;
+psql:tests/security.sql:86: ERROR:  permission denied for table rating
+--- editor, geweigerd: zelf een auditrij schrijven ---
+INSERT INTO rating_audit (title_id, operation, changed_by)
+VALUES (86933, 'UPDATE', 'iemand_anders');
+psql:tests/security.sql:91: ERROR:  permission denied for table rating_audit
+RESET ROLE;
+RESET
+=== dba ===
+SET ROLE dba;
+SET
+--- dba, mag: elke tabel wijzigen ---
+UPDATE title SET primary_title = 'Inception (dba-test)' WHERE title_id = 86933;
+UPDATE 1
+--- dba, geweigerd: een rol aanmaken (dat is serverbeheer) ---
+CREATE ROLE indringer;
+psql:tests/security.sql:107: ERROR:  permission denied to create role
+DETAIL:  Only roles with the CREATEROLE attribute may create roles.
+RESET ROLE;
+RESET
+ROLLBACK;
+ROLLBACK
+=== rechten per loginrol (en PUBLIC), via erfenis ===
+SELECT r AS rol,
+       has_database_privilege(r, current_database(), 'CONNECT')  AS connect,
+       has_table_privilege(r, 'v_film_detail', 'SELECT')          AS select_view,
+       has_table_privilege(r, 'title', 'SELECT')                  AS select_title,
+       has_column_privilege(r, 'rating', 'num_votes', 'UPDATE')   AS upd_num_votes,
+       has_column_privilege(r, 'rating', 'title_id', 'UPDATE')    AS upd_title_id,
+       has_table_privilege(r, 'rating_audit', 'INSERT')           AS insert_audit
+FROM unnest(ARRAY['app_user', 'editor_user', 'admin_user', 'public']) AS r;
+     rol     | connect | select_view | select_title | upd_num_votes | upd_title_id | insert_audit 
+-------------+---------+-------------+--------------+---------------+--------------+--------------
+ app_user    | t       | t           | f            | f             | f            | f
+ editor_user | t       | t           | t            | t             | f            | f
+ admin_user  | t       | t           | t            | t             | t            | t
+ public      | f       | f           | f            | f             | f            | f
+(4 rows)
+
+=== eindtoestand: data ongewijzigd ===
+SELECT t.primary_title, r.average_rating, r.num_votes,
+       (SELECT count(*) FROM rating_audit) AS auditrijen
+FROM title t JOIN rating r USING (title_id) WHERE title_id = 86933;
+ primary_title | average_rating | num_votes | auditrijen 
+---------------+----------------+-----------+------------
+ Inception     |            8.8 |   2893787 |          0
+(1 row)
+
