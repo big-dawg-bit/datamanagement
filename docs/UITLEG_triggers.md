@@ -18,7 +18,7 @@ Korte vragen en antwoorden over de drie triggers en over de sequences: wat er ge
 | `trg_rating_audit` | rating | AFTER UPDATE | oude en nieuwe waarden, gebruiker en tijdstip naar `rating_audit` (niet als er niets verandert) |
 | `trg_title_tconst_lock` | title | BEFORE UPDATE | weigeren als `imdb_tconst` verandert |
 
-`rating_audit` bestond al in `01_schema.sql` met alle kolommen die nodig zijn. `changed_by` (`DEFAULT current_user`) en `changed_at` (`DEFAULT now()`) vult PostgreSQL zelf in. Het schema moest niet veranderen.
+`rating_audit` bestond al in `01_schema.sql` met alle kolommen die nodig zijn. `changed_at` (`DEFAULT now()`) vult PostgreSQL zelf in. `changed_by` vult de trigger in met `session_user` (sinds kaart 9, zie hieronder); ook de kolomdefault is nu `session_user`.
 
 ## Hoe doe je de live demo?
 
@@ -93,7 +93,9 @@ De functie vergelijkt `(OLD.average_rating, OLD.num_votes) IS DISTINCT FROM (NEW
 
 ### Wie staat er in changed_by?
 
-`current_user`: de databankgebruiker die de UPDATE doet (in de test `imdb_owner`). Opgelet voor kaart 9: als iemand met `SET ROLE` een andere rol aanneemt, toont `current_user` die rol en niet de login. De login staat in `session_user`. Voor ons is `current_user` juist: dat is de rol waarvan de rechten gebruikt werden.
+`session_user`: de gebruiker die ingelogd is (in de test `imdb_owner`).
+
+In kaart 8 was dat eerst `current_user` (via de kolomdefault). Kaart 9 maakte de auditfunctie `SECURITY DEFINER`: ze draait met de rechten van haar eigenaar, zodat een editor de auditrij niet zelf hoeft te mogen schrijven. Maar binnen zo'n functie is `current_user` de eigenaar (`imdb_owner`), voor iedereen. Dan zou de log niets meer zeggen. `session_user` blijft de ingelogde gebruiker, ook binnen de functie en ook na `SET ROLE`. Zo kan bv. `admin_user` zich met `SET ROLE editor` ook niet als iemand anders laten loggen. Meer uitleg in `UITLEG_security.md`.
 
 ### Wat gebeurt er als de transactie later teruggedraaid wordt?
 
