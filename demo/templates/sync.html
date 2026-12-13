@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_blok.html" import toon_blok %}
+{% block titel %}6. Synchronisatie van de zoektabel{% endblock %}
+{% block inhoud %}
+<p>Als <code>admin_user</code>: een wijziging in de relationele tabellen. De trigger bouwt de zoekrij in
+<code>film_search</code> meteen opnieuw op. Daarna ROLLBACK. Twee demo's, elk met een eigen knop; wat
+verandert, licht geel op.</p>
+
+<section class="demo" id="naam">
+  <h2>Een persoon hernoemen</h2>
+  <form method="post" action="{{ url_for('sync') }}#naam">
+    <input type="hidden" name="actie" value="naam">
+    <label for="naam_veld">Nieuwe naam voor Leonardo DiCaprio:</label>
+    <input name="naam" id="naam_veld" value="{{ naam }}">
+    <button type="submit">Hernoem</button>
+  </form>
+  {% if actie == 'naam' %}
+    {{ toon_blok(blok, kop="Leonardo DiCaprio heet nu " ~ naam) }}
+    {{ toon_blok(na, kop="Na de ROLLBACK, in een nieuwe transactie") }}
+  {% endif %}
+</section>
+
+<section class="demo" id="titel">
+  <h2>Een titel wijzigen</h2>
+  <form method="post" action="{{ url_for('sync') }}#titel">
+    <input type="hidden" name="actie" value="titel">
+    <label for="titel_veld">Nieuwe titel voor Inception:</label>
+    <input name="titel" id="titel_veld" value="{{ titel }}">
+    <button type="submit">Wijzig de titel</button>
+  </form>
+  {% if actie == 'titel' %}
+    {{ toon_blok(blok, kop="Inception heet nu " ~ titel) }}
+    {{ toon_blok(na, kop="Na de ROLLBACK, in een nieuwe transactie") }}
+  {% endif %}
+</section>
+{% endblock %}

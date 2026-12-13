@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_blok.html" import toon_blok %}
+{% block titel %}5. Zoeken: zoektabel tegenover relationeel{% endblock %}
+{% block inhoud %}
+<form method="get">
+  <label for="q">Zoekterm:</label>
+  <input name="q" id="q" value="{{ term }}">
+  <button type="submit">Zoek</button>
+</form>
+
+{% set a = zoektabel.stappen[0] if zoektabel.stappen|length > 1 else none %}
+{% set aantal = zoektabel.stappen[1] if zoektabel.stappen|length > 1 else none %}
+{% set b = relationeel.stappen[0] if relationeel.stappen else none %}
+{% if a and b and not a.fout and not b.fout and aantal and not aantal.fout %}
+  <div class="vergelijking">
+    <div>
+      <span class="v-naam">Via de zoektabel (search_films)</span>
+      <strong>{{ a.ms|ms }}</strong>
+      <span class="v-extra">{{ aantal.rijen[0][0] }} treffers, de beste {{ a.aantal }} getoond</span>
+    </div>
+    <div>
+      <span class="v-naam">Via de relationele tabellen (ILIKE met joins)</span>
+      <strong>{{ b.ms|ms }}</strong>
+      <span class="v-extra">{{ b.aantal }} treffers, ongesorteerd</span>
+    </div>
+  </div>
+  <p class="voetnoot">Dezelfde zoekterm, tijd gemeten door de site. De zoektabel zoekt hele woorden, ILIKE
+  ook stukken van woorden: daarom kan het aantal treffers iets verschillen.</p>
+{% endif %}
+
+<div class="naast">
+  <div>{{ toon_blok(zoektabel, kop="Zoeken op '" ~ term ~ "' via de zoektabel") }}</div>
+  <div>{{ toon_blok(relationeel, kop="Zoeken op '" ~ term ~ "' via de relationele tabellen") }}</div>
+</div>
+{% endblock %}

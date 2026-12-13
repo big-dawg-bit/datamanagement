@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_blok.html" import toon_blok %}
+{% block titel %}2. Views{% endblock %}
+{% block inhoud %}
+<p>Als <code>app_user</code>: de website mag alleen de drie views lezen, geen enkele tabel. De view leest
+de tabellen met de rechten van haar eigenaar. Elke demo hieronder heeft haar eigen invoer.</p>
+
+{# Elk formulier stuurt ook de invoer van de andere demo's mee (verborgen), zodat alle resultaten op de
+   pagina blijven staan. Het #-anker laat de browser naar het eigen resultaat springen. #}
+
+<section class="demo" id="top10">
+  <h2>Top 10 per genre</h2>
+  <form method="get" action="{{ url_for('views') }}#top10">
+    <label for="genre">Genre:</label>
+    <select name="genre" id="genre">
+      {% for g in genres %}<option {% if g == genre %}selected{% endif %}>{{ g }}</option>{% endfor %}
+    </select>
+    <input type="hidden" name="film" value="{{ film }}">
+    <input type="hidden" name="persoon" value="{{ persoon }}">
+    <button type="submit">Toon de top 10</button>
+  </form>
+  {{ toon_blok(top, kop="Top 10 van het genre " ~ genre) }}
+</section>
+
+<section class="demo" id="film">
+  <h2>Een film: via de view, en rechtstreeks uit de tabel</h2>
+  <form method="get" action="{{ url_for('views') }}#film">
+    <label for="film">Titel:</label>
+    <input name="film" id="film" value="{{ film }}">
+    <input type="hidden" name="genre" value="{{ genre }}">
+    <input type="hidden" name="persoon" value="{{ persoon }}">
+    <button type="submit">Toon de film</button>
+  </form>
+  {{ toon_blok(detail, kop="Details van de film " ~ film ~ " via de view") }}
+  {{ toon_blok(tabel, kop="De film " ~ film ~ " rechtstreeks uit de tabel title") }}
+</section>
+
+<section class="demo" id="filmografie">
+  <h2>Filmografie van een persoon</h2>
+  <form method="get" action="{{ url_for('views') }}#filmografie">
+    <label for="persoon">Naam:</label>
+    <input name="persoon" id="persoon" value="{{ persoon }}">
+    <input type="hidden" name="genre" value="{{ genre }}">
+    <input type="hidden" name="film" value="{{ film }}">
+    <button type="submit">Toon de filmografie</button>
+  </form>
+  {{ toon_blok(filmografie, kop="Filmografie van " ~ persoon) }}
+</section>
+{% endblock %}

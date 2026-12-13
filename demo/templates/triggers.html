@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_blok.html" import toon_blok %}
+{% block titel %}3. Triggers{% endblock %}
+{% block inhoud %}
+<p>Drie triggers, elk met een eigen knop. Na een klik springt de pagina naar het resultaat van die knop.</p>
+
+{% macro filmkeuze(id) %}
+  <label for="{{ id }}">Film:</label>
+  <select name="tconst" id="{{ id }}">
+    {% for code, naam in films.items() %}
+      <option value="{{ code }}" {% if code == tconst %}selected{% endif %}>{{ naam }} ({{ code }})</option>
+    {% endfor %}
+  </select>
+{% endmacro %}
+
+<section class="demo" id="score">
+  <h2>Audittrigger: een score wijzigen (editor_user)</h2>
+  <form method="post" action="{{ url_for('triggers') }}#score">
+    <input type="hidden" name="actie" value="score">
+    {{ filmkeuze("film_score") }}
+    <label for="score_veld">Nieuwe score:</label>
+    <input name="score" id="score_veld" value="{{ score }}" size="5">
+    <button type="submit">Wijzig de score</button>
+  </form>
+  {% if actie == 'score' %}
+    {{ toon_blok(blok, kop="Score van " ~ filmtitel ~ " wordt " ~ score) }}
+  {% endif %}
+</section>
+
+<section class="demo" id="stemmen">
+  <h2>Bewaker: het aantal stemmen verlagen (editor_user)</h2>
+  <form method="post" action="{{ url_for('triggers') }}#stemmen">
+    <input type="hidden" name="actie" value="stemmen">
+    {{ filmkeuze("film_stemmen") }}
+    <button type="submit">Verlaag de stemmen met 1000</button>
+  </form>
+  {% if actie == 'stemmen' %}
+    {{ toon_blok(blok, kop="Stemmen van " ~ filmtitel ~ " verlagen met 1000") }}
+  {% endif %}
+</section>
+
+<section class="demo" id="tconst">
+  <h2>Slot: de IMDb-code (imdb_tconst) wijzigen (admin_user)</h2>
+  <form method="post" action="{{ url_for('triggers') }}#tconst">
+    <input type="hidden" name="actie" value="tconst">
+    {{ filmkeuze("film_tconst") }}
+    <label for="nieuwe_tconst">Nieuwe code:</label>
+    <input name="nieuwe_tconst" id="nieuwe_tconst" value="{{ nieuwe_tconst }}" size="12">
+    <button type="submit">Wijzig de code</button>
+  </form>
+  {% if actie == 'tconst' %}
+    {{ toon_blok(blok, kop="IMDb-code van " ~ filmtitel ~ " wijzigen naar " ~ nieuwe_tconst) }}
+  {% endif %}
+</section>
+{% endblock %}

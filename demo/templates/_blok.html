@@ -1,0 +1,68 @@
+{# ------------------------------------------------------------------
+   toon_blok: een demo zoals voer_uit() ze teruggeeft, onder de kop
+   `kop` (met de invoer erin, bv. "Filmografie van Christopher Nolan").
+   Per stap eerst de uitkomst (het belangrijkste getal en de tijd), dan
+   de SQL (met $1, $2 voor de parameters), de parameters, en het
+   resultaat (max. 20 rijen) of de foutmelding van PostgreSQL.
+   Klassen voor de smoke test: verbindingsfout, onverwachte-fout en
+   onverwacht-gelukt betekenen dat er iets mis is.
+   ------------------------------------------------------------------ #}
+{% macro toon_blok(blok, kop=None) %}
+  <h3 class="resultaatkop">
+    <span>{{ kop or "Resultaat" }}</span>
+    {% if not blok.verbindingsfout %}
+      <span class="rolinfo">current_user = {{ blok.current_user }} &middot; eindigt met ROLLBACK</span>
+    {% endif %}
+  </h3>
+  {% if blok.verbindingsfout %}
+    <div class="verbindingsfout">Geen verbinding: {{ blok.verbindingsfout }}</div>
+  {% else %}
+    {% for r in blok.stappen %}
+      <section class="stap">
+        <h4>{{ r.stap.titel }}</h4>
+        <p class="uitkomst uitkomst-{{ r.soort }}">
+          {% if r.soort == 'verwacht' %}<span class="label label-verwacht">Verwacht: PostgreSQL weigert dit</span>
+          {% elif r.soort == 'onverwachte-fout' %}<span class="label label-fout">Onverwachte fout</span>
+          {% elif r.soort == 'onverwacht-gelukt' %}<span class="label label-fout">Verwacht was een fout, maar dit lukte</span>
+          {% endif %}
+          <strong>{{ r.uitkomst }}</strong>
+          <span class="tijd">&middot; {{ r.ms|ms }} gemeten door de site</span>
+        </p>
+        <pre class="sql">{{ r.sql }}</pre>
+        {% if r.params %}
+          <p class="params">Parameters (apart meegestuurd, nooit in de SQL-tekst):
+            {% for p in r.params %}<code>${{ loop.index }} = '{{ p }}'</code>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+        {% endif %}
+        {% if r.fout %}
+          <pre class="fout {{ 'fout-verwacht' if r.soort == 'verwacht' else 'onverwachte-fout' }}">{{ r.fout }}</pre>
+        {% elif r.kolommen == ['QUERY PLAN'] %}
+          <pre class="plan">{% for rij in r.rijen %}{% if 'Execution Time' in rij[0] or 'Scan' in rij[0] %}<strong class="plan-hl">{{ rij[0] }}</strong>{% else %}{{ rij[0] }}{% endif %}
+{% endfor %}</pre>
+        {% elif r.kolommen %}
+          <table>
+            <tr>{% for k in r.kolommen %}<th>{{ k }}</th>{% endfor %}</tr>
+            {% for rij in r.rijen %}
+              <tr>{% for waarde in rij %}<td>{{ waarde|markeer(r.markeer) }}</td>{% endfor %}</tr>
+            {% endfor %}
+          </table>
+        {% endif %}
+      </section>
+    {% endfor %}
+  {% endif %}
+{% endmacro %}
+
+{# overzicht: per statement wat verwacht werd en wat PostgreSQL deed, in een tabel. #}
+{% macro overzicht(blok) %}
+  {% if not blok.verbindingsfout %}
+    <table class="overzicht">
+      <tr><th>Statement</th><th>Verwacht</th><th>Uitkomst</th></tr>
+      {% for r in blok.stappen %}
+        <tr class="overzicht-{{ r.soort }}">
+          <td>{{ r.stap.titel }}</td>
+          <td>{{ r.stap.verwacht_tekst or ('geweigerd' if r.stap.verwacht == 'fout' else 'lukt') }}</td>
+          <td><strong>{{ r.uitkomst }}</strong></td>
+        </tr>
+      {% endfor %}
+    </table>
+  {% endif %}
+{% endmacro %}

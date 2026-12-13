@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titel %}IMDb-filmdatabank: demo{% endblock %}
+{% block inhoud %}
+<p>Elke pagina toont een databankconcept: de SQL die draait, de rol die ze uitvoert, het resultaat of de
+foutmelding, en de tijd. Alles wat data wijzigt, wordt teruggedraaid (ROLLBACK).</p>
+
+<h2>Demo's</h2>
+<ol class="demos">
+  {% for pad, titel in demos %}
+    <li><a href="{{ url_for(pad) }}">{{ titel }}</a></li>
+  {% endfor %}
+</ol>
+
+<h2>Verbindingen (een per loginrol, nooit de eigenaar)</h2>
+<table>
+  <tr><th>Loginrol</th><th>Wat mag ze</th><th>Verbinding</th></tr>
+  {% for loginrol, omschrijving, ok, tekst in status %}
+    <tr>
+      <td><code>{{ loginrol }}</code></td>
+      <td>{{ omschrijving }}</td>
+      <td class="{{ 'rol-ok' if ok else 'rol-fout' }}">{{ tekst }}</td>
+    </tr>
+  {% endfor %}
+</table>
+{% endblock %}

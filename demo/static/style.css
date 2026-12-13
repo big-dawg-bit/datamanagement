@@ -1,0 +1,123 @@
+/* Groot en leesbaar: de site wordt gedeeld via schermdeling. */
+body {
+  font-family: Segoe UI, Arial, sans-serif;
+  font-size: 20px;
+  line-height: 1.45;
+  margin: 0;
+  color: #111;
+  background: #fff;
+}
+nav {
+  background: #1f3a5f;
+  padding: 0.6em 1em;
+}
+nav a {
+  color: #fff;
+  margin-right: 1.2em;
+  text-decoration: none;
+  font-weight: 600;
+}
+main { padding: 0.5em 1.5em 3em; }
+h1 { font-size: 1.8em; margin-bottom: 0.3em; }
+h2 { font-size: 1.35em; margin-top: 1.2em; }
+h3 { font-size: 1.1em; margin: 0 0 0.4em; }
+h4 { font-size: 1em; margin: 0 0 0.3em; }
+
+/* Kop boven elk resultaat: de invoer links, rol en ROLLBACK rechts. */
+h3.resultaatkop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.2em 1em;
+  font-size: 1.2em;
+  margin: 0.8em 0 0.3em;
+  padding: 0.3em 0.6em;
+  background: #1f3a5f;
+  color: #fff;
+  border-radius: 4px;
+}
+.rolinfo { font-size: 0.7em; font-weight: 400; color: #dbe4f0; }
+.demo { border-top: 3px solid #d6dbe2; margin-top: 1.5em; scroll-margin-top: 0.5em; }
+
+form {
+  background: #f1f4f8;
+  padding: 0.8em 1em;
+  border-radius: 6px;
+  margin-bottom: 1em;
+}
+label { margin-right: 0.3em; font-weight: 600; }
+input, select, button { font-size: 1em; padding: 0.2em 0.4em; margin-right: 0.8em; }
+button { cursor: pointer; }
+
+pre, code { font-family: Consolas, "Courier New", monospace; font-size: 18px; }
+pre {
+  white-space: pre-wrap;
+  padding: 0.6em 0.8em;
+  border-radius: 4px;
+  margin: 0.3em 0;
+}
+pre.sql  { background: #eef3fb; border-left: 6px solid #1f3a5f; }
+pre.plan { background: #f7f7f7; border-left: 6px solid #777; font-size: 16px; }
+.plan-hl { background: #fff2a8; }
+/* Een fout die de demo wil tonen: oranje, niet rood. Rood = echt iets mis. */
+pre.fout-verwacht { background: #fff4e5; border-left: 6px solid #d9822b; color: #5c3200; }
+pre.onverwachte-fout { background: #fdecea; border-left: 6px solid #b3261e; color: #7a1610; }
+
+.stap {
+  border: 1px solid #d6dbe2;
+  border-radius: 6px;
+  padding: 0.7em 1em;
+  margin: 0.8em 0;
+}
+/* De uitkomst van een stap: het belangrijkste getal, groot en bovenaan. */
+.uitkomst { font-size: 1.15em; margin: 0.2em 0 0.5em; }
+.uitkomst strong { font-family: Consolas, "Courier New", monospace; }
+.tijd { color: #555; font-size: 0.8em; }
+.params { margin: 0.3em 0; }
+.label {
+  display: inline-block;
+  font-size: 0.8em;
+  font-weight: 700;
+  padding: 0.05em 0.5em;
+  border-radius: 4px;
+  margin-right: 0.4em;
+}
+.label-verwacht { background: #d9822b; color: #fff; }
+.label-fout { background: #b3261e; color: #fff; }
+
+.verbindingsfout {
+  background: #b3261e;
+  color: #fff;
+  padding: 0.5em 0.8em;
+  border-radius: 4px;
+}
+.rol-ok   { color: #1b6e2a; font-weight: 600; }
+.rol-fout { color: #b3261e; font-weight: 600; }
+
+table { border-collapse: collapse; margin: 0.4em 0; }
+th, td { border: 1px solid #c8ced6; padding: 0.25em 0.6em; text-align: left; vertical-align: top; }
+th { background: #e4e9f0; }
+mark { background: #ffe066; padding: 0 0.1em; }
+
+/* Overzicht per rol (rechten). */
+table.overzicht { font-size: 1.05em; }
+.overzicht-verwacht td:last-child { color: #8a4b00; }
+.overzicht-onverwachte-fout td, .overzicht-onverwacht-gelukt td { background: #fdecea; }
+
+/* Vergelijking van twee tijden (indexen, zoeken). */
+.vergelijking { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2em; margin: 0.6em 0 0.2em; }
+.vergelijking > div {
+  background: #eef3fb;
+  border: 2px solid #1f3a5f;
+  border-radius: 6px;
+  padding: 0.5em 0.9em;
+}
+.vergelijking .v-naam { display: block; font-weight: 600; }
+.vergelijking strong { display: block; font-size: 2em; line-height: 1.2; }
+.vergelijking .v-extra { display: block; color: #333; }
+.voetnoot { color: #555; font-size: 0.85em; margin-top: 0.3em; }
+
+/* Twee demo's naast elkaar (indexen, zoeken). */
+.naast { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2em; }
+.naast > div { min-width: 0; }

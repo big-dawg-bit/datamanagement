@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <title>{% block titel %}IMDb-filmdatabank{% endblock %} - demo</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav>
+    <a href="{{ url_for('index') }}">Start</a>
+    <a href="{{ url_for('indexen') }}">1 Indexen</a>
+    <a href="{{ url_for('views') }}">2 Views</a>
+    <a href="{{ url_for('triggers') }}">3 Triggers</a>
+    <a href="{{ url_for('rechten') }}">4 Rechten</a>
+    <a href="{{ url_for('zoeken') }}">5 Zoeken</a>
+    <a href="{{ url_for('sync') }}">6 Synchronisatie</a>
+  </nav>
+  <main>
+    <h1>{{ self.titel() }}</h1>
+    {% block inhoud %}{% endblock %}
+  </main>
+</body>
+</html>

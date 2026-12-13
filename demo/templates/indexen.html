@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_blok.html" import toon_blok %}
+{% block titel %}1. Indexen en uitvoeringsplannen{% endblock %}
+{% block inhoud %}
+<form method="get">
+  <label for="query">Testquery:</label>
+  <select name="query" id="query">
+    {% for sleutel, (naam, sql) in queries.items() %}
+      <option value="{{ sleutel }}" {% if sleutel == keuze %}selected{% endif %}>{{ naam }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Toon de plannen</button>
+</form>
+
+<p>Dezelfde query twee keer. Links het gewone plan. Rechts met de indexscans uitgeschakeld via
+<code>SET LOCAL</code>: dat geldt alleen in die ene transactie, de indexen zelf blijven bestaan.</p>
+
+{% set p_met = met.stappen[-1].plan if met.stappen else none %}
+{% set p_zonder = zonder.stappen[-1].plan if zonder.stappen else none %}
+{% if p_met and p_zonder and p_met.ms is not none and p_zonder.ms is not none %}
+  <div class="vergelijking">
+    <div>
+      <span class="v-naam">Met indexen</span>
+      <strong>{{ p_met.ms|ms(3) }}</strong>
+      <span class="v-extra">{{ p_met.scans|join(', ') }}</span>
+    </div>
+    <div>
+      <span class="v-naam">Zonder indexscans</span>
+      <strong>{{ p_zonder.ms|ms(3) }}</strong>
+      <span class="v-extra">{{ p_zonder.scans|join(', ') }}</span>
+    </div>
+  </div>
+  <p class="voetnoot">De grote getallen zijn de <code>Execution Time</code> uit het plan van PostgreSQL.
+  De tijd naast elke stap meet de site zelf; die bevat ook planning en netwerk.</p>
+{% endif %}
+
+<div class="naast">
+  <div>{{ toon_blok(met, kop=titel ~ ": plan met indexen") }}</div>
+  <div>{{ toon_blok(zonder, kop=titel ~ ": plan zonder indexscans") }}</div>
+</div>
+{% endblock %}

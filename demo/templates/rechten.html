@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_blok.html" import toon_blok, overzicht %}
+{% block titel %}4. Rechten en row-level security{% endblock %}
+{% block inhoud %}
+<p>Kies een loginrol: de site voert als die rol een paar statements uit. PostgreSQL beslist wat mag en wat
+niet.</p>
+<form method="post">
+  <label for="rol">Rol:</label>
+  <select name="rol" id="rol">
+    {% for sleutel, (variabele, loginrol, omschrijving) in rollen.items() %}
+      <option value="{{ sleutel }}" {% if sleutel == rol %}selected{% endif %}>{{ loginrol }}: {{ omschrijving }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Voer uit</button>
+</form>
+{% if blok %}
+  <h2>Overzicht voor {{ rollen[rol][1] }}</h2>
+  {{ overzicht(blok) }}
+  {{ toon_blok(blok, kop="Wat mag " ~ rollen[rol][1] ~ ", en wat niet? De details") }}
+{% endif %}
+{% endblock %}
