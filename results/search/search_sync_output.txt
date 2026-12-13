@@ -22,6 +22,53 @@ FROM film_search WHERE title_id = 86933;
     86933 | Inception     | Inception      | Adventure, Sci-Fi, Thriller | Christopher Nolan | Leonardo DiCaprio, Joseph Gordon-Levitt, Elliot Page, Ken Watanabe, Tom Hardy, Dileep Rao, Cillian Murphy, Tom Berenger, Marion Cotillard, Pete Postlethwaite
 (1 row)
 
+=== S1 volgorde: rang, dan meeste stemmen (zonder rating laatst), dan titel ===
+WITH s AS (
+    SELECT s.plaats, s.title_id, s.primary_title, s.rang, r.num_votes
+    FROM search_films('nolan', 1000)
+         WITH ORDINALITY AS s(title_id, imdb_tconst, primary_title, start_year,
+                              genres, directors, actors, rang, plaats)
+    LEFT JOIN rating r ON r.title_id = s.title_id
+), paren AS (
+    SELECT rang, num_votes,
+           lag(rang)      OVER (ORDER BY plaats) AS vorige_rang,
+           lag(num_votes) OVER (ORDER BY plaats) AS vorige_stemmen,
+           plaats
+    FROM s
+)
+SELECT count(*)                                               AS treffers,
+       count(*) FILTER (WHERE num_votes IS NULL)              AS zonder_rating,
+       count(*) FILTER (WHERE rang > vorige_rang)             AS rang_stijgt,
+       count(*) FILTER (WHERE rang = vorige_rang
+                          AND ((vorige_stemmen IS NULL AND num_votes IS NOT NULL)
+                               OR vorige_stemmen < num_votes)) AS stemmen_fout
+FROM paren;
+ treffers | zonder_rating | rang_stijgt | stemmen_fout 
+----------+---------------+-------------+--------------
+      396 |            99 |           0 |            0
+(1 row)
+
+WITH s AS (
+    SELECT s.plaats, s.title_id, s.primary_title, s.rang, r.num_votes
+    FROM search_films('nolan', 1000)
+         WITH ORDINALITY AS s(title_id, imdb_tconst, primary_title, start_year,
+                              genres, directors, actors, rang, plaats)
+    LEFT JOIN rating r ON r.title_id = s.title_id
+)
+SELECT plaats, primary_title, round(rang::numeric, 3) AS rang, num_votes
+FROM s
+WHERE rang = (SELECT rang FROM s WHERE title_id = 86933)
+ORDER BY plaats
+LIMIT 5;
+ plaats |     primary_title     | rang  | num_votes 
+--------+-----------------------+-------+-----------
+     21 | The Dark Knight       | 0.243 |   3254801
+     22 | Inception             | 0.243 |   2893787
+     23 | Interstellar          | 0.243 |   2639912
+     24 | The Dark Knight Rises | 0.243 |   2040946
+     25 | Batman Begins         | 0.243 |   1756582
+(5 rows)
+
 BEGIN;
 BEGIN
 === P1 persoon hernoemen: Leonardo DiCaprio wordt Leonardo Hernoemd ===
@@ -262,17 +309,17 @@ SELECT (SELECT count(*) FROM search_films('dbatest', 1000)) AS treffers_dbatest,
 SET ROLE app_read;
 SET
 SELECT title_id, primary_title FROM search_films('interstellar', 3);
- title_id |                    primary_title                    
-----------+-----------------------------------------------------
+ title_id |                 primary_title                 
+----------+-----------------------------------------------
    323348 | Interstellar Civil War: Shadows of the Empire
-   257533 | Faster Than Light: The Dream of Interstellar Flight
-   226090 | Gg Bond: Interstellar Action
+    29250 | Interstellar
+   307615 | The Science of Interstellar
 (3 rows)
 
 SELECT count(*) FROM film_search;
-psql:tests/search_sync.sql:205: ERROR:  permission denied for table film_search
+psql:tests/search_sync.sql:252: ERROR:  permission denied for table film_search
 SELECT refresh_film_search(86933);
-psql:tests/search_sync.sql:207: ERROR:  permission denied for function refresh_film_search
+psql:tests/search_sync.sql:254: ERROR:  permission denied for function refresh_film_search
 RESET ROLE;
 RESET
 === Controle: geen drift voor de geraakte films ===

@@ -46,6 +46,53 @@ SELECT (SELECT count(*) FROM film_search) AS zoekrijen,
 SELECT title_id, primary_title, original_title, genres, directors, actors
 FROM film_search WHERE title_id = 86933;
 
+-- ---------------------------------------------------------------------
+-- Volgorde van search_films (alleen lezen)
+-- ---------------------------------------------------------------------
+\echo '=== S1 volgorde: rang, dan meeste stemmen (zonder rating laatst), dan titel ==='
+-- WITH ORDINALITY nummert de rijen in de volgorde waarin de functie ze
+-- teruggeeft (plaats). Per paar opeenvolgende treffers controleren we:
+--   de rang mag nooit stijgen;
+--   bij gelijke rang mag het aantal stemmen nooit stijgen, en na een film
+--   zonder rating mag geen film met rating meer komen.
+-- Verwacht: rang_stijgt 0, stemmen_fout 0, en er zijn treffers met en
+-- zonder rating (anders bewijst de test niets).
+WITH s AS (
+    SELECT s.plaats, s.title_id, s.primary_title, s.rang, r.num_votes
+    FROM search_films('nolan', 1000)
+         WITH ORDINALITY AS s(title_id, imdb_tconst, primary_title, start_year,
+                              genres, directors, actors, rang, plaats)
+    LEFT JOIN rating r ON r.title_id = s.title_id
+), paren AS (
+    SELECT rang, num_votes,
+           lag(rang)      OVER (ORDER BY plaats) AS vorige_rang,
+           lag(num_votes) OVER (ORDER BY plaats) AS vorige_stemmen,
+           plaats
+    FROM s
+)
+SELECT count(*)                                               AS treffers,
+       count(*) FILTER (WHERE num_votes IS NULL)              AS zonder_rating,
+       count(*) FILTER (WHERE rang > vorige_rang)             AS rang_stijgt,
+       count(*) FILTER (WHERE rang = vorige_rang
+                          AND ((vorige_stemmen IS NULL AND num_votes IS NOT NULL)
+                               OR vorige_stemmen < num_votes)) AS stemmen_fout
+FROM paren;
+
+-- Voorbeeld: de films met dezelfde rang als Inception (regisseur
+-- Christopher Nolan, gewicht B). Verwacht: meeste stemmen bovenaan.
+WITH s AS (
+    SELECT s.plaats, s.title_id, s.primary_title, s.rang, r.num_votes
+    FROM search_films('nolan', 1000)
+         WITH ORDINALITY AS s(title_id, imdb_tconst, primary_title, start_year,
+                              genres, directors, actors, rang, plaats)
+    LEFT JOIN rating r ON r.title_id = s.title_id
+)
+SELECT plaats, primary_title, round(rang::numeric, 3) AS rang, num_votes
+FROM s
+WHERE rang = (SELECT rang FROM s WHERE title_id = 86933)
+ORDER BY plaats
+LIMIT 5;
+
 BEGIN;
 
 -- ---------------------------------------------------------------------

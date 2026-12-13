@@ -155,6 +155,13 @@ ANALYZE film_search;
 -- ts_rank geeft een score: hoe vaker en hoe zwaarder (A > B > C) de
 -- woorden voorkomen, hoe hoger.
 --
+-- Volgorde: eerst ts_rank, bij gelijke rang de film met de meeste
+-- stemmen (de bekendste), films zonder rating als laatste (NULLS LAST),
+-- dan de titel. Het aantal stemmen komt bij het zoeken uit rating (LEFT
+-- JOIN, op de primary key) en staat NIET in film_search: zo is er geen
+-- extra synchronisatie nodig als een score of het aantal stemmen
+-- verandert. Zie UITLEG_search.md.
+--
 -- SECURITY DEFINER: app_read mag film_search niet zelf lezen (zoals hij
 -- ook geen tabellen mag lezen, alleen views). Deze functie draait als
 -- haar eigenaar imdb_owner, en is het enige wat app_read krijgt. De vaste
@@ -174,10 +181,11 @@ AS $$
            f.genres, f.directors, f.actors,
            ts_rank(f.document, q.vraag) AS rang
     FROM public.film_search f
-    JOIN public.title t ON t.title_id = f.title_id
+    JOIN public.title t       ON t.title_id = f.title_id
+    LEFT JOIN public.rating r ON r.title_id = f.title_id
     CROSS JOIN websearch_to_tsquery('simple', zoekterm) AS q(vraag)
     WHERE f.document @@ q.vraag
-    ORDER BY rang DESC, f.primary_title, f.title_id
+    ORDER BY rang DESC, r.num_votes DESC NULLS LAST, f.primary_title, f.title_id
     LIMIT max_aantal;
 $$;
 

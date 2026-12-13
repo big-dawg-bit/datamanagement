@@ -442,6 +442,16 @@ def test_search_sync():
     c.eis(begin["zoekrijen"] == begin["films"], f"begin: {begin['zoekrijen']} zoekrijen voor {begin['films']} films")
     c.eis(begin["drift"] == "0", f"begin: drift {begin['drift']}")
     inception_begin = tabel(u, "=== Begintoestand", 1)
+    # S1: search_films sorteert op rang, dan meeste stemmen (zonder rating laatst).
+    s1 = tabellen(sectie(u, "=== S1"))
+    volgorde = s1[0][0]
+    c.eis(volgorde["rang_stijgt"] == "0" and volgorde["stemmen_fout"] == "0",
+          f"S1: volgorde fout (rang_stijgt {volgorde['rang_stijgt']}, stemmen_fout {volgorde['stemmen_fout']})")
+    c.eis(0 < int(volgorde["zonder_rating"]) < int(volgorde["treffers"]),
+          "S1: niet zowel films met als zonder rating bij de treffers, de controle bewijst dan niets")
+    groep = [int(r["num_votes"]) for r in s1[1] if r["num_votes"]]
+    c.eis(len(groep) >= 2 and groep == sorted(groep, reverse=True),
+          f"S1: films met dezelfde rang als Inception niet op stemmen gesorteerd: {groep}")
     # P1: een nieuwe naam staat in elke film van de persoon, de oude nergens meer als acteur.
     p1 = tabellen(sectie(u, "=== P1"))
     c.eis(p1[0][0]["treffers_hernoemd"] == "0", "P1: nieuwe naam al gevonden voor de wijziging")
@@ -499,7 +509,7 @@ def test_search_sync():
           "eindtoestand: aantal zoekrijen of films verschilt van het begin")
     c.eis(eind[1] == inception_begin, "eindtoestand: rij van Inception verschilt van het begin")
     c.eis(eind[2][0]["treffers_testnamen"] == "0", "eindtoestand: testnamen nog vindbaar")
-    return u, (f"geen drift ({begin['zoekrijen']} rijen); naam, acteur (toevoegen, verhuizen, weg), titel, "
+    return u, (f"geen drift ({begin['zoekrijen']} rijen); volgorde rang + stemmen; naam, acteur (toevoegen, verhuizen, weg), titel, "
                f"genre en verwijderde film gesynchroniseerd; ook door dba; app_read alleen zoeken"), c
 
 
