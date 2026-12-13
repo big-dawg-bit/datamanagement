@@ -15,7 +15,7 @@
 --   C. genre Western (0,2%)                  -> index
 --   D. de zes grootste genres (ongeveer 71%) -> planner kiest Seq Scan
 --   D2. afgedwongen Bitmap Heap Scan         -> is die sneller of trager?
--- Hier liggen de geschatte kosten dicht bij elkaar. Zie UITLEG_indexes.md.
+-- Hier liggen de geschatte kosten dicht bij elkaar.
 --
 -- enable_seqscan / enable_bitmapscan zijn geen echte verboden: ze maken
 -- dat plan alleen extreem duur in de berekening van de planner. Ze gelden

@@ -83,8 +83,8 @@ CREATE TABLE film_search (
     -- kan dus nooit verschillen van de tekst ernaast.
     --
     -- 'simple': splitst in woorden en zet in kleine letters, maar zonder
-    -- stamming en zonder stopwoorden. Zie UITLEG_search.md: namen en
-    -- titels in veel talen mogen niet als Engelse woorden behandeld worden.
+    -- stamming en zonder stopwoorden: namen en titels in veel talen
+    -- mogen niet als Engelse woorden behandeld worden.
     --
     -- Gewichten (A is het zwaarst, voor ts_rank): titels A, acteurs en
     -- regisseurs B, genres C. De originele titel komt er alleen bij als
@@ -160,7 +160,7 @@ ANALYZE film_search;
 -- dan de titel. Het aantal stemmen komt bij het zoeken uit rating (LEFT
 -- JOIN, op de primary key) en staat NIET in film_search: zo is er geen
 -- extra synchronisatie nodig als een score of het aantal stemmen
--- verandert. Zie UITLEG_search.md.
+-- verandert.
 --
 -- SECURITY DEFINER: app_read mag film_search niet zelf lezen (zoals hij
 -- ook geen tabellen mag lezen, alleen views). Deze functie draait als
@@ -204,7 +204,6 @@ $$;
 --
 -- Geen SECURITY DEFINER: wie de brontabellen mag wijzigen (imdb_owner en
 -- dba), mag ook film_search wijzigen en refresh_film_search uitvoeren.
--- Zie UITLEG_search.md.
 
 -- title: nieuwe film, of een gewijzigde (originele) titel.
 CREATE OR REPLACE FUNCTION fn_search_sync_title()

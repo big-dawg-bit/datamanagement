@@ -90,7 +90,7 @@ EXECUTE FUNCTION fn_rating_votes_guard();
 -- eigenaar (imdb_owner), niet met die van wie de UPDATE doet. Zo kan de
 -- rol editor een score aanpassen en komt de auditrij er toch, terwijl
 -- editor zelf GEEN INSERT-recht op rating_audit heeft. Hij kan de log
--- dus niet zelf vervalsen. Zie docs/UITLEG_security.md.
+-- dus niet zelf vervalsen.
 -- Twee voorzorgen die bij SECURITY DEFINER horen:
 --   SET search_path = pg_catalog, pg_temp
 --       anders zou iemand een eigen object met dezelfde naam in een

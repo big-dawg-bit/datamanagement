@@ -11,7 +11,7 @@
 --   title_genre(title_id, genre_id), person_profession(person_id, profession_id)
 --   en de PK/UNIQUE van de kleine opzoektabellen.
 --
--- Uitleg en metingen: docs/UITLEG_indexes.md en results/indexes/.
+-- Metingen: results/indexes/.
 -- =====================================================================
 
 

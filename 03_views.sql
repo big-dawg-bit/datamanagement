@@ -18,7 +18,10 @@
 -- verwijderen of van type veranderen. Dan eerst DROP VIEW (en daarna
 -- 05_security.sql opnieuw, want met de view verdwijnen ook de rechten).
 --
--- Bewust GEEN materialized views: zie docs/UITLEG_views.md.
+-- Bewust GEEN materialized views: een materialized view is een
+-- momentopname die pas bijgewerkt wordt na REFRESH MATERIALIZED VIEW.
+-- Deze views lezen altijd de actuele tabellen, en dankzij de WHERE die
+-- in de view geduwd wordt (pushdown) zijn ze ook snel genoeg.
 --
 -- Uitvoeren: python tests/psql.py -1 -f 03_views.sql
 -- =====================================================================

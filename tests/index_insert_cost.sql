@@ -30,7 +30,7 @@
 --
 -- Let op: nextval() wordt NIET teruggedraaid. Elke titeltest verbruikt
 -- 10.000 waarden van title_id_seq. Dat geeft gaten in title_id, maar
--- dat is onschuldig (zie UITLEG_indexes.md).
+-- dat is onschuldig: een id moet uniek zijn, niet aaneensluitend.
 --
 -- Uitvoeren (3 keer):
 --   python tests/psql.py -f tests/index_insert_cost.sql > results/indexes/insert_cost/run_1.txt
