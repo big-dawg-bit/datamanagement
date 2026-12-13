@@ -1,0 +1,329 @@
+=== Begintoestand: een zoekrij per film, en geen drift ===
+SELECT (SELECT count(*) FROM film_search) AS zoekrijen,
+       (SELECT count(*) FROM title)       AS films,
+       (SELECT count(*) FROM (
+            (SELECT title_id, primary_title, original_title, genres, directors, actors FROM film_search
+             EXCEPT
+             SELECT title_id, primary_title, original_title, genres, directors, actors FROM v_film_search_bron)
+            UNION ALL
+            (SELECT title_id, primary_title, original_title, genres, directors, actors FROM v_film_search_bron
+             EXCEPT
+             SELECT title_id, primary_title, original_title, genres, directors, actors FROM film_search)
+        ) d) AS drift;
+ zoekrijen | films  | drift 
+-----------+--------+-------
+    391307 | 391307 |     0
+(1 row)
+
+SELECT title_id, primary_title, original_title, genres, directors, actors
+FROM film_search WHERE title_id = 86933;
+ title_id | primary_title | original_title |           genres            |     directors     |                                                                            actors                                                                             
+----------+---------------+----------------+-----------------------------+-------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+    86933 | Inception     | Inception      | Adventure, Sci-Fi, Thriller | Christopher Nolan | Leonardo DiCaprio, Joseph Gordon-Levitt, Elliot Page, Ken Watanabe, Tom Hardy, Dileep Rao, Cillian Murphy, Tom Berenger, Marion Cotillard, Pete Postlethwaite
+(1 row)
+
+BEGIN;
+BEGIN
+=== P1 persoon hernoemen: Leonardo DiCaprio wordt Leonardo Hernoemd ===
+SELECT count(*) AS treffers_hernoemd FROM search_films('hernoemd', 1000);
+ treffers_hernoemd 
+-------------------
+                 0
+(1 row)
+
+SELECT title_id, primary_title, actors FROM film_search WHERE title_id = 86933;
+ title_id | primary_title |                                                                            actors                                                                             
+----------+---------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+    86933 | Inception     | Leonardo DiCaprio, Joseph Gordon-Levitt, Elliot Page, Ken Watanabe, Tom Hardy, Dileep Rao, Cillian Murphy, Tom Berenger, Marion Cotillard, Pete Postlethwaite
+(1 row)
+
+UPDATE person SET primary_name = 'Leonardo Hernoemd' WHERE person_id = 126;
+UPDATE 1
+SELECT (SELECT count(*) FROM search_films('hernoemd', 1000)) AS treffers_hernoemd,
+       (SELECT count(*) FROM v_film_search_bron
+        WHERE title_id IN (SELECT title_id FROM title_principal WHERE person_id = 126)
+          AND actors LIKE '%Leonardo Hernoemd%') AS verwacht,
+       (SELECT count(*) FROM search_films('"leonardo dicaprio"', 1000)
+        WHERE actors LIKE '%Leonardo DiCaprio%') AS oude_naam_bij_acteurs;
+ treffers_hernoemd | verwacht | oude_naam_bij_acteurs 
+-------------------+----------+-----------------------
+                23 |       23 |                     0
+(1 row)
+
+SELECT title_id, primary_title, actors FROM film_search WHERE title_id = 86933;
+ title_id | primary_title |                                                                            actors                                                                             
+----------+---------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+    86933 | Inception     | Leonardo Hernoemd, Joseph Gordon-Levitt, Elliot Page, Ken Watanabe, Tom Hardy, Dileep Rao, Cillian Murphy, Tom Berenger, Marion Cotillard, Pete Postlethwaite
+(1 row)
+
+=== A1 acteur toevoegen aan Antichrist ===
+INSERT INTO person (imdb_nconst, primary_name) VALUES ('nm9999990', 'Testacteur Zoekmans');
+INSERT 0 1
+SELECT title_id, primary_title, actors FROM film_search WHERE title_id = 31171;
+ title_id | primary_title |                           actors                            
+----------+---------------+-------------------------------------------------------------
+    31171 | Antichrist    | Willem Dafoe, Charlotte Gainsbourg, Storm Acheche Sahlstrøm
+(1 row)
+
+SELECT count(*) AS treffers_zoekmans FROM search_films('zoekmans');
+ treffers_zoekmans 
+-------------------
+                 0
+(1 row)
+
+INSERT INTO title_principal (title_id, ordering, person_id, role_category_id)
+SELECT 31171, 14, p.person_id, rc.role_category_id
+FROM person p, role_category rc
+WHERE p.imdb_nconst = 'nm9999990' AND rc.name = 'actor';
+INSERT 0 1
+SELECT title_id, primary_title, actors FROM film_search WHERE title_id = 31171;
+ title_id | primary_title |                                      actors                                      
+----------+---------------+----------------------------------------------------------------------------------
+    31171 | Antichrist    | Willem Dafoe, Charlotte Gainsbourg, Storm Acheche Sahlstrøm, Testacteur Zoekmans
+(1 row)
+
+SELECT title_id, primary_title FROM search_films('zoekmans');
+ title_id | primary_title 
+----------+---------------
+    31171 | Antichrist
+(1 row)
+
+=== A2 acteur verhuist van Antichrist naar Creep (title_id wijzigt) ===
+SELECT title_id, primary_title, actors FROM film_search WHERE title_id IN (31171, 178383) ORDER BY title_id;
+ title_id | primary_title |                                      actors                                      
+----------+---------------+----------------------------------------------------------------------------------
+    31171 | Antichrist    | Willem Dafoe, Charlotte Gainsbourg, Storm Acheche Sahlstrøm, Testacteur Zoekmans
+   178383 | Creep         | Mark Duplass, Patrick Brice, Katie Aselton
+(2 rows)
+
+UPDATE title_principal SET title_id = 178383
+WHERE title_id = 31171 AND ordering = 14;
+UPDATE 1
+SELECT title_id, primary_title, actors FROM film_search WHERE title_id IN (31171, 178383) ORDER BY title_id;
+ title_id | primary_title |                             actors                              
+----------+---------------+-----------------------------------------------------------------
+    31171 | Antichrist    | Willem Dafoe, Charlotte Gainsbourg, Storm Acheche Sahlstrøm
+   178383 | Creep         | Mark Duplass, Patrick Brice, Katie Aselton, Testacteur Zoekmans
+(2 rows)
+
+SELECT title_id, primary_title FROM search_films('zoekmans');
+ title_id | primary_title 
+----------+---------------
+   178383 | Creep
+(1 row)
+
+=== A3 acteur verwijderen uit Creep ===
+DELETE FROM title_principal WHERE title_id = 178383 AND ordering = 14;
+DELETE 1
+SELECT title_id, primary_title, actors FROM film_search WHERE title_id = 178383;
+ title_id | primary_title |                   actors                   
+----------+---------------+--------------------------------------------
+   178383 | Creep         | Mark Duplass, Patrick Brice, Katie Aselton
+(1 row)
+
+SELECT count(*) AS treffers_zoekmans FROM search_films('zoekmans');
+ treffers_zoekmans 
+-------------------
+                 0
+(1 row)
+
+=== T1 titel wijzigen: Inception wordt Inception Titeltest ===
+SELECT count(*) AS treffers_titeltest FROM search_films('titeltest');
+ treffers_titeltest 
+--------------------
+                  0
+(1 row)
+
+UPDATE title SET primary_title = 'Inception Titeltest' WHERE title_id = 86933;
+UPDATE 1
+SELECT title_id, primary_title, original_title FROM film_search WHERE title_id = 86933;
+ title_id |    primary_title    | original_title 
+----------+---------------------+----------------
+    86933 | Inception Titeltest | Inception
+(1 row)
+
+SELECT title_id, primary_title FROM search_films('titeltest');
+ title_id |    primary_title    
+----------+---------------------
+    86933 | Inception Titeltest
+(1 row)
+
+=== T2 originele titel wijzigen: Origen (de Spaanse titel) ===
+SELECT count(*) AS inception_bij_origen FROM search_films('origen', 1000) WHERE title_id = 86933;
+ inception_bij_origen 
+----------------------
+                    0
+(1 row)
+
+UPDATE title SET original_title = 'Origen' WHERE title_id = 86933;
+UPDATE 1
+SELECT title_id, primary_title, original_title FROM film_search WHERE title_id = 86933;
+ title_id |    primary_title    | original_title 
+----------+---------------------+----------------
+    86933 | Inception Titeltest | Origen
+(1 row)
+
+SELECT count(*) AS inception_bij_origen FROM search_films('origen', 1000) WHERE title_id = 86933;
+ inception_bij_origen 
+----------------------
+                    1
+(1 row)
+
+=== G1 genre toevoegen en weghalen: Western bij Inception ===
+SELECT title_id, genres FROM film_search WHERE title_id = 86933;
+ title_id |           genres            
+----------+-----------------------------
+    86933 | Adventure, Sci-Fi, Thriller
+(1 row)
+
+INSERT INTO title_genre (title_id, genre_id)
+SELECT 86933, genre_id FROM genre WHERE name = 'Western';
+INSERT 0 1
+SELECT title_id, genres FROM film_search WHERE title_id = 86933;
+ title_id |                genres                
+----------+--------------------------------------
+    86933 | Adventure, Sci-Fi, Thriller, Western
+(1 row)
+
+DELETE FROM title_genre
+WHERE title_id = 86933 AND genre_id = (SELECT genre_id FROM genre WHERE name = 'Western');
+DELETE 1
+SELECT title_id, genres FROM film_search WHERE title_id = 86933;
+ title_id |           genres            
+----------+-----------------------------
+    86933 | Adventure, Sci-Fi, Thriller
+(1 row)
+
+=== G2 genre hernoemen: Game-Show wordt Spelshow ===
+SELECT count(*) AS treffers_spelshow FROM search_films('spelshow', 1000);
+ treffers_spelshow 
+-------------------
+                 0
+(1 row)
+
+UPDATE genre SET name = 'Spelshow' WHERE name = 'Game-Show';
+UPDATE 1
+SELECT (SELECT count(*) FROM search_films('spelshow', 1000)) AS treffers_spelshow,
+       (SELECT count(*) FROM title_genre tg JOIN genre g USING (genre_id)
+        WHERE g.name = 'Spelshow') AS films_met_genre;
+ treffers_spelshow | films_met_genre 
+-------------------+-----------------
+                 7 |               7
+(1 row)
+
+=== F1 film verwijderen: A Thin Life ===
+SELECT title_id, primary_title, genres, actors FROM film_search WHERE title_id = 27;
+ title_id | primary_title | genres |    actors    
+----------+---------------+--------+--------------
+       27 | A Thin Life   | Comedy | Tommy Dysart
+(1 row)
+
+DELETE FROM title_principal WHERE title_id = 27;
+DELETE 5
+DELETE FROM title_genre     WHERE title_id = 27;
+DELETE 1
+DELETE FROM title           WHERE title_id = 27;
+DELETE 1
+SELECT count(*) AS zoekrijen_a_thin_life FROM film_search WHERE title_id = 27;
+ zoekrijen_a_thin_life 
+-----------------------
+                     0
+(1 row)
+
+=== D1 dba wijzigt een naam: de trigger synchroniseert ook dan ===
+SELECT title_id, directors FROM film_search WHERE title_id = 86933;
+ title_id |     directors     
+----------+-------------------
+    86933 | Christopher Nolan
+(1 row)
+
+SET ROLE dba;
+SET
+UPDATE person SET primary_name = 'Christopher Dbatest' WHERE person_id = 111926;
+UPDATE 1
+RESET ROLE;
+RESET
+SELECT title_id, directors FROM film_search WHERE title_id = 86933;
+ title_id |      directors      
+----------+---------------------
+    86933 | Christopher Dbatest
+(1 row)
+
+SELECT (SELECT count(*) FROM search_films('dbatest', 1000)) AS treffers_dbatest,
+       (SELECT count(*) FROM v_film_search_bron
+        WHERE title_id IN (SELECT title_id FROM title_principal WHERE person_id = 111926)
+          AND (actors LIKE '%Dbatest%' OR directors LIKE '%Dbatest%')) AS verwacht;
+ treffers_dbatest | verwacht 
+------------------+----------
+               12 |       12
+(1 row)
+
+=== R1 app_read: zoeken mag, film_search lezen en synchroniseren niet ===
+SET ROLE app_read;
+SET
+SELECT title_id, primary_title FROM search_films('interstellar', 3);
+ title_id |                    primary_title                    
+----------+-----------------------------------------------------
+   323348 | Interstellar Civil War: Shadows of the Empire
+   257533 | Faster Than Light: The Dream of Interstellar Flight
+   226090 | Gg Bond: Interstellar Action
+(3 rows)
+
+SELECT count(*) FROM film_search;
+psql:tests/search_sync.sql:205: ERROR:  permission denied for table film_search
+SELECT refresh_film_search(86933);
+psql:tests/search_sync.sql:207: ERROR:  permission denied for function refresh_film_search
+RESET ROLE;
+RESET
+=== Controle: geen drift voor de geraakte films ===
+WITH geraakt AS (
+    SELECT title_id FROM title_principal WHERE person_id IN (126, 111926)
+    UNION
+    SELECT title_id FROM title_genre
+    WHERE genre_id = (SELECT genre_id FROM genre WHERE name = 'Spelshow')
+    UNION
+    SELECT unnest(ARRAY[86933, 31171, 178383, 27])
+)
+SELECT (SELECT count(*) FROM geraakt) AS geraakte_films,
+       (SELECT count(*) FROM (
+            (SELECT title_id, primary_title, original_title, genres, directors, actors
+             FROM film_search WHERE title_id IN (SELECT title_id FROM geraakt)
+             EXCEPT
+             SELECT title_id, primary_title, original_title, genres, directors, actors
+             FROM v_film_search_bron WHERE title_id IN (SELECT title_id FROM geraakt))
+            UNION ALL
+            (SELECT title_id, primary_title, original_title, genres, directors, actors
+             FROM v_film_search_bron WHERE title_id IN (SELECT title_id FROM geraakt)
+             EXCEPT
+             SELECT title_id, primary_title, original_title, genres, directors, actors
+             FROM film_search WHERE title_id IN (SELECT title_id FROM geraakt))
+        ) d) AS drift;
+ geraakte_films | drift 
+----------------+-------
+             84 |     0
+(1 row)
+
+ROLLBACK;
+ROLLBACK
+=== Eindtoestand na ROLLBACK: alles terug zoals in het begin ===
+SELECT (SELECT count(*) FROM film_search) AS zoekrijen,
+       (SELECT count(*) FROM title)       AS films;
+ zoekrijen | films  
+-----------+--------
+    391307 | 391307
+(1 row)
+
+SELECT title_id, primary_title, original_title, genres, directors, actors
+FROM film_search WHERE title_id = 86933;
+ title_id | primary_title | original_title |           genres            |     directors     |                                                                            actors                                                                             
+----------+---------------+----------------+-----------------------------+-------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+    86933 | Inception     | Inception      | Adventure, Sci-Fi, Thriller | Christopher Nolan | Leonardo DiCaprio, Joseph Gordon-Levitt, Elliot Page, Ken Watanabe, Tom Hardy, Dileep Rao, Cillian Murphy, Tom Berenger, Marion Cotillard, Pete Postlethwaite
+(1 row)
+
+SELECT count(*) AS treffers_testnamen
+FROM search_films('hernoemd or zoekmans or titeltest or spelshow or dbatest', 1000);
+ treffers_testnamen 
+--------------------
+                  0
+(1 row)
+

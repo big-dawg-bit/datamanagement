@@ -10,8 +10,16 @@ Werkwijze (elke stap in een eigen transactie, gelogd naar scherm en import.log):
   6. normaliseren in een volgorde die nooit een foreign key breekt:
      title, rating, genre, title_genre, principals-subset, person,
      profession, person_profession, role_category, title_principal
-  7. controles
-  8. ANALYZE
+  7. (als 06_search.sql al gedraaid heeft) de zoektabel film_search in
+     een keer opnieuw vullen met rebuild_film_search()
+  8. controles
+  9. ANALYZE
+
+Zoektabel (kaart 10): tijdens het laden van title, title_genre en
+title_principal staat hun synchronisatie-trigger uit, anders zou elke
+ingevoegde rij film_search apart opnieuw opbouwen. Het uitzetten gebeurt
+IN de transactie van de stap zelf: mislukt de stap, dan draait de ROLLBACK
+ook het uitzetten terug, en kan een trigger nooit uit blijven staan.
 
 Gebruik:
   python import_imdb.py --init --min-year 2022       eerste keer
@@ -62,6 +70,16 @@ TARGET_TABLES = [
     "title", "rating", "rating_audit", "genre", "title_genre", "person",
     "profession", "person_profession", "role_category", "title_principal",
 ]
+
+# Zoektabel van kaart 10 (06_search.sql) en de synchronisatie-triggers die
+# bij een INSERT afgaan. De triggers op person en genre gaan alleen af bij
+# een UPDATE van de naam, en de importer doet alleen INSERTs.
+SEARCH_TABLE = "film_search"
+SYNC_TRIGGERS = {
+    "title": "trg_title_search_insert",
+    "title_genre": "trg_title_genre_search",
+    "title_principal": "trg_title_principal_search",
+}
 
 # COPY-opties: IMDb-bestanden zijn tab-gescheiden, schrijven NULL als \N en
 # gebruiken geen aanhalingstekens. We gebruiken FORMAT csv met als QUOTE
@@ -425,10 +443,44 @@ def controles(cur):
     return None
 
 
-def analyze(cur):
+def analyze(tabellen):
     """Na een grote import zijn de statistieken van de planner leeg of verouderd."""
-    cur.execute(f"ANALYZE {', '.join(TARGET_TABLES)}")
-    return None
+    def uitvoeren(cur):
+        cur.execute(f"ANALYZE {', '.join(tabellen)}")
+        return None
+    return uitvoeren
+
+
+# ---------------------------------------------------------------------------
+# Zoektabel (kaart 10)
+# ---------------------------------------------------------------------------
+
+def zoektabel_bestaat(conn):
+    """Heeft 06_search.sql gedraaid? Na --init niet meer: 01 dropt film_search."""
+    return conn.execute("SELECT to_regclass(%s) IS NOT NULL", (SEARCH_TABLE,)).fetchone()[0]
+
+
+def zonder_sync(tabel, functie):
+    """Voert een stap uit met de synchronisatie-trigger van `tabel` uit.
+
+    ALTER TABLE ... DISABLE TRIGGER is transactioneel: het geldt pas voor
+    anderen na de COMMIT, en een ROLLBACK zet de trigger weer aan. Op het
+    einde van de stap staat hij altijd weer aan.
+    """
+    trigger = SYNC_TRIGGERS[tabel]
+
+    def uitvoeren(cur):
+        cur.execute(f"ALTER TABLE {tabel} DISABLE TRIGGER {trigger}")
+        rijen = functie(cur)
+        cur.execute(f"ALTER TABLE {tabel} ENABLE TRIGGER {trigger}")
+        return rijen
+    return uitvoeren
+
+
+def zoektabel_vullen(cur):
+    """Alle zoekrijen in een keer opnieuw opbouwen (in plaats van rij per rij)."""
+    cur.execute("SELECT rebuild_film_search()")
+    return cur.fetchone()[0]
 
 
 # ---------------------------------------------------------------------------
@@ -486,21 +538,35 @@ def main(argv=None):
                 for bestand, (tabel, _) in IMDB_FILES.items():
                     stap(conn, tabel, staging_laden(args.data_dir / bestand, tabel))
 
-            stap(conn, "doeltabellen_legen", sql_stap(TRUNCATE_DOEL))
+            # Bestaat film_search, dan moet ze mee leeggemaakt worden (haar
+            # foreign key naar title laat anders geen TRUNCATE van title toe)
+            # en staan de synchronisatie-triggers uit tijdens het laden.
+            zoektabel = zoektabel_bestaat(conn)
+            log.info("Zoektabel %s: %s", SEARCH_TABLE,
+                     "bestaat, wordt op het einde in een keer gevuld" if zoektabel
+                     else "bestaat (nog) niet, wordt overgeslagen")
+
+            def laden(tabel, functie):
+                return zonder_sync(tabel, functie) if zoektabel else functie
+
+            legen = TRUNCATE_DOEL.replace("TRUNCATE ", f"TRUNCATE {SEARCH_TABLE}, ") if zoektabel else TRUNCATE_DOEL
+            stap(conn, "doeltabellen_legen", sql_stap(legen))
             stap(conn, "subset_films",
                  lambda cur: sql_stap("TRUNCATE stg_title_subset", SUBSET_FILMS)(cur, (args.min_year,)))
-            stap(conn, "title", sql_stap(TITLE))
+            stap(conn, "title", laden("title", sql_stap(TITLE)))
             stap(conn, "rating", sql_stap(RATING))
             stap(conn, "genre", sql_stap(GENRE))
-            stap(conn, "title_genre", sql_stap(TITLE_GENRE))
+            stap(conn, "title_genre", laden("title_genre", sql_stap(TITLE_GENRE)))
             stap(conn, "principals_subset", sql_stap(*PRINCIPALS_SUBSET))
             stap(conn, "person", sql_stap(PERSON))
             stap(conn, "profession", sql_stap(PROFESSION))
             stap(conn, "person_profession", sql_stap(PERSON_PROFESSION))
             stap(conn, "role_category", sql_stap(ROLE_CATEGORY))
-            stap(conn, "title_principal", sql_stap(TITLE_PRINCIPAL))
+            stap(conn, "title_principal", laden("title_principal", sql_stap(TITLE_PRINCIPAL)))
+            if zoektabel:
+                stap(conn, "zoektabel", zoektabel_vullen)
             stap(conn, "controles", controles)
-            stap(conn, "analyze", analyze)
+            stap(conn, "analyze", analyze(TARGET_TABLES + ([SEARCH_TABLE] if zoektabel else [])))
         except StapMislukt as fout:
             log.error("Import gestopt bij stap: %s", fout)
             return 1

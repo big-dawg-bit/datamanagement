@@ -14,7 +14,9 @@ WITH acl AS (
   UNION ALL
     SELECT 'functie', p.proname || '()', p.proowner, p.proacl
     FROM pg_proc p
-    WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'fn\_%'
+    WHERE p.pronamespace = 'public'::regnamespace
+      AND (p.proname LIKE 'fn\_%'                                -- triggerfuncties
+           OR p.proname IN ('refresh_film_search', 'rebuild_film_search', 'search_films'))  -- kaart 10
   UNION ALL
     SELECT 'kolom', c.relname || '.' || a.attname, c.relowner, a.attacl
     FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
@@ -33,6 +35,7 @@ ORDER BY wie, acl.soort, acl.object;
   soort   |         object          |      wie      |                                 rechten                                 
 ----------+-------------------------+---------------+-------------------------------------------------------------------------
  database | imdb                    | app_read      | CONNECT
+ functie  | search_films()          | app_read      | EXECUTE
  schema   | public                  | app_read      | USAGE
  view     | v_film_detail           | app_read      | SELECT
  view     | v_filmografie           | app_read      | SELECT
@@ -40,7 +43,14 @@ ORDER BY wie, acl.soort, acl.object;
  database | imdb                    | dba           | CONNECT, CREATE, TEMPORARY
  functie  | fn_rating_audit()       | dba           | EXECUTE
  functie  | fn_rating_votes_guard() | dba           | EXECUTE
+ functie  | fn_search_sync_genre()  | dba           | EXECUTE
+ functie  | fn_search_sync_koppel() | dba           | EXECUTE
+ functie  | fn_search_sync_person() | dba           | EXECUTE
+ functie  | fn_search_sync_title()  | dba           | EXECUTE
  functie  | fn_title_tconst_lock()  | dba           | EXECUTE
+ functie  | rebuild_film_search()   | dba           | EXECUTE
+ functie  | refresh_film_search()   | dba           | EXECUTE
+ functie  | search_films()          | dba           | EXECUTE
  schema   | public                  | dba           | CREATE, USAGE
  sequence | genre_id_seq            | dba           | SELECT, UPDATE, USAGE
  sequence | person_id_seq           | dba           | SELECT, UPDATE, USAGE
@@ -48,6 +58,7 @@ ORDER BY wie, acl.soort, acl.object;
  sequence | rating_audit_id_seq     | dba           | SELECT, UPDATE, USAGE
  sequence | role_category_id_seq    | dba           | SELECT, UPDATE, USAGE
  sequence | title_id_seq            | dba           | SELECT, UPDATE, USAGE
+ tabel    | film_search             | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
  tabel    | genre                   | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
  tabel    | person                  | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
  tabel    | person_profession       | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
@@ -59,12 +70,14 @@ ORDER BY wie, acl.soort, acl.object;
  tabel    | title_genre             | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
  tabel    | title_principal         | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
  view     | v_film_detail           | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ view     | v_film_search_bron      | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
  view     | v_filmografie           | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
  view     | v_top_films_per_genre   | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
  database | imdb                    | editor        | CONNECT
  kolom    | rating.average_rating   | editor        | UPDATE
  kolom    | rating.num_votes        | editor        | UPDATE
  schema   | public                  | editor        | USAGE
+ tabel    | film_search             | editor        | SELECT
  tabel    | genre                   | editor        | SELECT
  tabel    | person                  | editor        | SELECT
  tabel    | person_profession       | editor        | SELECT
@@ -76,6 +89,7 @@ ORDER BY wie, acl.soort, acl.object;
  tabel    | title_genre             | editor        | SELECT
  tabel    | title_principal         | editor        | SELECT
  view     | v_film_detail           | editor        | SELECT
+ view     | v_film_search_bron      | editor        | SELECT
  view     | v_filmografie           | editor        | SELECT
  view     | v_top_films_per_genre   | editor        | SELECT
  database | imdb                    | junior_editor | CONNECT
@@ -84,7 +98,7 @@ ORDER BY wie, acl.soort, acl.object;
  schema   | public                  | junior_editor | USAGE
  tabel    | rating                  | junior_editor | SELECT
  tabel    | title                   | junior_editor | SELECT
-(52 rows)
+(64 rows)
 
 === 2. Wie is lid van welke rol ===
 SELECT r.rolname  AS rol,

@@ -1,0 +1,275 @@
+=== ANALYZE: verse statistieken voor de planner ===
+ANALYZE title, person, title_principal, role_category, film_search;
+ANALYZE
+=== Q1 relationeel: ILIKE met joins ===
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT t.title_id, t.primary_title
+FROM title t
+WHERE t.primary_title ILIKE '%washington%'
+   OR t.original_title ILIKE '%washington%'
+UNION
+SELECT t.title_id, t.primary_title
+FROM person p
+JOIN title_principal tp ON tp.person_id = p.person_id
+JOIN role_category rc   ON rc.role_category_id = tp.role_category_id
+JOIN title t            ON t.title_id = tp.title_id
+WHERE p.primary_name ILIKE '%washington%'
+  AND rc.name IN ('actor', 'actress', 'director');
+                                                                                           QUERY PLAN                                                                                            
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Unique  (cost=34832.07..34833.51 rows=192 width=36) (actual time=600.510..605.385 rows=536 loops=1)
+   Buffers: shared hit=8703 read=13241
+   ->  Sort  (cost=34832.07..34832.55 rows=192 width=36) (actual time=600.509..605.305 rows=565 loops=1)
+         Sort Key: t.title_id, t.primary_title
+         Sort Method: quicksort  Memory: 49kB
+         Buffers: shared hit=8703 read=13241
+         ->  Gather  (cost=1000.00..34824.79 rows=192 width=36) (actual time=1.167..605.102 rows=565 loops=1)
+               Workers Planned: 2
+               Workers Launched: 2
+               Buffers: shared hit=8703 read=13241
+               ->  Parallel Append  (cost=0.00..33805.59 rows=80 width=36) (actual time=3.892..577.676 rows=188 loops=3)
+                     Buffers: shared hit=8703 read=13241
+                     ->  Nested Loop  (cost=2.07..26848.52 rows=48 width=23) (actual time=3.346..393.261 rows=168 loops=3)
+                           Buffers: shared hit=6717 read=10716
+                           ->  Hash Join  (cost=1.65..26827.18 rows=48 width=4) (actual time=3.326..392.136 rows=168 loops=3)
+                                 Hash Cond: (tp.role_category_id = rc.role_category_id)
+                                 Buffers: shared hit=4699 read=10716
+                                 ->  Nested Loop  (cost=0.43..26825.25 rows=205 width=8) (actual time=2.943..391.617 rows=315 loops=3)
+                                       Buffers: shared hit=4636 read=10716
+                                       ->  Parallel Seq Scan on person p  (cost=0.00..22992.97 rows=75 width=4) (actual time=2.914..389.897 rows=117 loops=3)
+                                             Filter: (primary_name ~~* '%washington%'::text)
+                                             Rows Removed by Filter: 603593
+                                             Buffers: shared hit=2844 read=10716
+                                       ->  Index Scan using idx_title_principal_person_id on title_principal tp  (cost=0.43..50.97 rows=13 width=12) (actual time=0.009..0.012 rows=3 loops=351)
+                                             Index Cond: (person_id = p.person_id)
+                                             Buffers: shared hit=1792
+                                 ->  Hash  (cost=1.18..1.18 rows=3 width=4) (actual time=0.329..0.329 rows=3 loops=3)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                       Buffers: shared hit=3
+                                       ->  Seq Scan on role_category rc  (cost=0.00..1.18 rows=3 width=4) (actual time=0.320..0.322 rows=3 loops=3)
+                                             Filter: (name = ANY ('{actor,actress,director}'::text[]))
+                                             Rows Removed by Filter: 10
+                                             Buffers: shared hit=3
+                           ->  Index Scan using title_pkey on title t  (cost=0.42..0.44 rows=1 width=23) (actual time=0.006..0.006 rows=1 loops=504)
+                                 Index Cond: (title_id = tp.title_id)
+                                 Buffers: shared hit=2018
+                     ->  Parallel Seq Scan on title t_1  (cost=0.00..6956.67 rows=32 width=23) (actual time=5.494..276.555 rows=30 loops=2)
+                           Filter: ((primary_title ~~* '%washington%'::text) OR (original_title ~~* '%washington%'::text))
+                           Rows Removed by Filter: 195623
+                           Buffers: shared hit=1986 read=2525
+ Planning:
+   Buffers: shared hit=164
+ Planning Time: 3.080 ms
+ Execution Time: 605.533 ms
+(44 rows)
+
+=== Q2 film_search: tsvector met GIN-index ===
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT title_id, primary_title
+FROM film_search
+WHERE document @@ websearch_to_tsquery('simple', 'washington');
+                                                               QUERY PLAN                                                               
+----------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on film_search  (cost=1302.62..2686.33 rows=385 width=23) (actual time=1.870..2.140 rows=534 loops=1)
+   Recheck Cond: (document @@ '''washington'''::tsquery)
+   Heap Blocks: exact=577
+   Buffers: shared hit=882
+   ->  Bitmap Index Scan on idx_film_search_document  (cost=0.00..1302.53 rows=385 width=0) (actual time=1.826..1.826 rows=860 loops=1)
+         Index Cond: (document @@ '''washington'''::tsquery)
+         Buffers: shared hit=305
+ Planning:
+   Buffers: shared hit=49
+ Planning Time: 1.284 ms
+ Execution Time: 2.162 ms
+(11 rows)
+
+=== Aantal treffers (niet gemeten, ter vergelijking) ===
+SELECT (SELECT count(*) FROM (
+            SELECT t.title_id FROM title t
+            WHERE t.primary_title ILIKE '%washington%' OR t.original_title ILIKE '%washington%'
+            UNION
+            SELECT tp.title_id
+            FROM person p
+            JOIN title_principal tp ON tp.person_id = p.person_id
+            JOIN role_category rc   ON rc.role_category_id = tp.role_category_id
+            WHERE p.primary_name ILIKE '%washington%'
+              AND rc.name IN ('actor', 'actress', 'director')) x) AS treffers_relationeel,
+       (SELECT count(*) FROM film_search
+        WHERE document @@ websearch_to_tsquery('simple', 'washington')) AS treffers_film_search;
+ treffers_relationeel | treffers_film_search 
+----------------------+----------------------
+                  536 |                  534
+(1 row)
+
+=== K0 eerste aanroep van de trigger in deze sessie (Doris Day, MET trigger) ===
+BEGIN;
+BEGIN
+EXPLAIN (ANALYZE, BUFFERS)
+UPDATE person SET primary_name = primary_name || ' (test)' WHERE person_id = 13;
+                                                        QUERY PLAN                                                         
+---------------------------------------------------------------------------------------------------------------------------
+ Update on person  (cost=0.43..8.45 rows=0 width=0) (actual time=0.195..0.196 rows=0 loops=1)
+   Buffers: shared hit=32
+   ->  Index Scan using person_pkey on person  (cost=0.43..8.45 rows=1 width=38) (actual time=0.011..0.013 rows=1 loops=1)
+         Index Cond: (person_id = 13)
+         Buffers: shared hit=6
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 0.060 ms
+ Trigger trg_person_search: time=6.205 calls=1
+ Execution Time: 6.554 ms
+(10 rows)
+
+ROLLBACK;
+ROLLBACK
+=== K1 naam wijzigen, 1 film (Doris Day): MET trigger ===
+BEGIN;
+BEGIN
+EXPLAIN (ANALYZE, BUFFERS)
+UPDATE person SET primary_name = primary_name || ' (test)' WHERE person_id = 13;
+                                                        QUERY PLAN                                                         
+---------------------------------------------------------------------------------------------------------------------------
+ Update on person  (cost=0.43..8.45 rows=0 width=0) (actual time=0.068..0.068 rows=0 loops=1)
+   Buffers: shared hit=23
+   ->  Index Scan using person_pkey on person  (cost=0.43..8.45 rows=1 width=38) (actual time=0.009..0.010 rows=1 loops=1)
+         Index Cond: (person_id = 13)
+         Buffers: shared hit=6
+ Planning Time: 0.041 ms
+ Trigger trg_person_search: time=1.627 calls=1
+ Execution Time: 1.706 ms
+(8 rows)
+
+ROLLBACK;
+ROLLBACK
+=== K1 naam wijzigen, 1 film (Doris Day): ZONDER trigger ===
+BEGIN;
+BEGIN
+ALTER TABLE person DISABLE TRIGGER trg_person_search;
+ALTER TABLE
+EXPLAIN (ANALYZE, BUFFERS)
+UPDATE person SET primary_name = primary_name || ' (test)' WHERE person_id = 13;
+                                                        QUERY PLAN                                                         
+---------------------------------------------------------------------------------------------------------------------------
+ Update on person  (cost=0.43..8.45 rows=0 width=0) (actual time=0.104..0.104 rows=0 loops=1)
+   Buffers: shared hit=26
+   ->  Index Scan using person_pkey on person  (cost=0.43..8.45 rows=1 width=38) (actual time=0.009..0.010 rows=1 loops=1)
+         Index Cond: (person_id = 13)
+         Buffers: shared hit=6
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.558 ms
+ Execution Time: 0.123 ms
+(9 rows)
+
+ROLLBACK;
+ROLLBACK
+=== K2 naam wijzigen, 38 films (Denzel Washington): MET trigger ===
+BEGIN;
+BEGIN
+EXPLAIN (ANALYZE, BUFFERS)
+UPDATE person SET primary_name = primary_name || ' (test)' WHERE person_id = 231;
+                                                        QUERY PLAN                                                         
+---------------------------------------------------------------------------------------------------------------------------
+ Update on person  (cost=0.43..8.45 rows=0 width=0) (actual time=0.116..0.116 rows=0 loops=1)
+   Buffers: shared hit=23
+   ->  Index Scan using person_pkey on person  (cost=0.43..8.45 rows=1 width=38) (actual time=0.010..0.011 rows=1 loops=1)
+         Index Cond: (person_id = 231)
+         Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.447 ms
+ Trigger trg_person_search: time=38.722 calls=1
+ Execution Time: 38.853 ms
+(10 rows)
+
+ROLLBACK;
+ROLLBACK
+=== K2 naam wijzigen, 38 films (Denzel Washington): ZONDER trigger ===
+BEGIN;
+BEGIN
+ALTER TABLE person DISABLE TRIGGER trg_person_search;
+ALTER TABLE
+EXPLAIN (ANALYZE, BUFFERS)
+UPDATE person SET primary_name = primary_name || ' (test)' WHERE person_id = 231;
+                                                        QUERY PLAN                                                         
+---------------------------------------------------------------------------------------------------------------------------
+ Update on person  (cost=0.43..8.45 rows=0 width=0) (actual time=0.092..0.092 rows=0 loops=1)
+   Buffers: shared hit=26
+   ->  Index Scan using person_pkey on person  (cost=0.43..8.45 rows=1 width=38) (actual time=0.006..0.007 rows=1 loops=1)
+         Index Cond: (person_id = 231)
+         Buffers: shared hit=6
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.646 ms
+ Execution Time: 0.107 ms
+(9 rows)
+
+ROLLBACK;
+ROLLBACK
+=== K3 naam wijzigen, 888 films (Jordan Hill): MET trigger ===
+BEGIN;
+BEGIN
+EXPLAIN (ANALYZE, BUFFERS)
+UPDATE person SET primary_name = primary_name || ' (test)' WHERE person_id = 1510111;
+                                                        QUERY PLAN                                                         
+---------------------------------------------------------------------------------------------------------------------------
+ Update on person  (cost=0.43..8.45 rows=0 width=0) (actual time=0.111..0.111 rows=0 loops=1)
+   Buffers: shared hit=26
+   ->  Index Scan using person_pkey on person  (cost=0.43..8.45 rows=1 width=38) (actual time=0.009..0.010 rows=1 loops=1)
+         Index Cond: (person_id = 1510111)
+         Buffers: shared hit=6
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.492 ms
+ Trigger trg_person_search: time=835.959 calls=1
+ Execution Time: 836.085 ms
+(10 rows)
+
+ROLLBACK;
+ROLLBACK
+=== K3 naam wijzigen, 888 films (Jordan Hill): ZONDER trigger ===
+BEGIN;
+BEGIN
+ALTER TABLE person DISABLE TRIGGER trg_person_search;
+ALTER TABLE
+EXPLAIN (ANALYZE, BUFFERS)
+UPDATE person SET primary_name = primary_name || ' (test)' WHERE person_id = 1510111;
+                                                        QUERY PLAN                                                         
+---------------------------------------------------------------------------------------------------------------------------
+ Update on person  (cost=0.43..8.45 rows=0 width=0) (actual time=0.168..0.168 rows=0 loops=1)
+   Buffers: shared hit=26
+   ->  Index Scan using person_pkey on person  (cost=0.43..8.45 rows=1 width=38) (actual time=0.009..0.011 rows=1 loops=1)
+         Index Cond: (person_id = 1510111)
+         Buffers: shared hit=6
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.909 ms
+ Execution Time: 0.197 ms
+(9 rows)
+
+ROLLBACK;
+ROLLBACK
+=== K4 volledige herbouw: rebuild_film_search() (zoals na een import) ===
+BEGIN;
+BEGIN
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT rebuild_film_search();
+                                         QUERY PLAN                                         
+--------------------------------------------------------------------------------------------
+ Result  (cost=0.00..0.26 rows=1 width=8) (actual time=53710.929..53710.929 rows=1 loops=1)
+   Buffers: shared hit=28569430 read=828071 dirtied=177859 written=187529
+ Planning Time: 0.010 ms
+ Execution Time: 53710.937 ms
+(4 rows)
+
+ROLLBACK;
+ROLLBACK
+=== Grootte: de prijs in schijfruimte ===
+SELECT pg_size_pretty(pg_table_size('film_search'))                AS film_search_tabel,
+       pg_size_pretty(pg_relation_size('idx_film_search_document')) AS gin_index,
+       pg_size_pretty(pg_relation_size('film_search_pkey'))         AS primary_key;
+ film_search_tabel | gin_index | primary_key 
+-------------------+-----------+-------------
+ 177 MB            | 56 MB     | 13 MB
+(1 row)
+

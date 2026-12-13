@@ -23,7 +23,9 @@
 -- 0. Opruimen (maakt het script herhaalbaar)
 -- ---------------------------------------------------------------------
 -- De sequences verdwijnen automatisch mee met hun tabel door OWNED BY.
-DROP TABLE IF EXISTS title_principal, role_category, person_profession,
+-- film_search (06_search.sql) staat erbij: CASCADE op title zou alleen
+-- haar foreign key weghalen en de tabel met oude data laten staan.
+DROP TABLE IF EXISTS film_search, title_principal, role_category, person_profession,
                      profession, person, title_genre, genre, rating_audit,
                      rating, title CASCADE;
 

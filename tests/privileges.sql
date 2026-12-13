@@ -40,7 +40,9 @@ WITH acl AS (
   UNION ALL
     SELECT 'functie', p.proname || '()', p.proowner, p.proacl
     FROM pg_proc p
-    WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'fn\_%'
+    WHERE p.pronamespace = 'public'::regnamespace
+      AND (p.proname LIKE 'fn\_%'                                -- triggerfuncties
+           OR p.proname IN ('refresh_film_search', 'rebuild_film_search', 'search_films'))  -- kaart 10
   UNION ALL
     SELECT 'kolom', c.relname || '.' || a.attname, c.relowner, a.attacl
     FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid

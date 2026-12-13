@@ -4,7 +4,7 @@ run_all.py - een regressierun over alle tests van het project.
 Voert de bestaande tests uit, in deze volgorde:
   (test_import.py op imdb_test, alleen met --met-import)
   verify_import.sql, triggers.sql, sequences.sql, security.sql, rls.sql,
-  privileges.sql, views.sql
+  privileges.sql, views.sql, search_sync.sql (kaart 10)
 en beoordeelt elke test met een regel die zegt wat hij moet bewijzen.
 De SQL-tests zelf blijven ongewijzigd: dit script start ze via
 tests/psql.py (zelfde connectie uit .env) en leest hun uitvoer.
@@ -19,7 +19,7 @@ Veiligheid:
     die alleen als je er expliciet om vraagt met --met-import.
 
 Gebruik:
-  python tests/run_all.py                 de zeven SQL-tests op imdb
+  python tests/run_all.py                 de acht SQL-tests op imdb
   python tests/run_all.py --met-import    ook test_import.py (bouwt imdb_test opnieuw op)
 
 Uitvoer: een regel per test (PASS of FAIL met de reden), een totaal, en
@@ -374,11 +374,15 @@ def test_privileges():
     rechten = tabel(u, "=== 1.")
     # PUBLIC heeft nergens een recht.
     c.eis(not [r for r in rechten if r["wie"] == "PUBLIC"], "PUBLIC heeft nog rechten")
-    # app_read: alleen verbinden en SELECT op de views, op geen enkele tabel.
+    # app_read: alleen verbinden, SELECT op de views en EXECUTE op
+    # search_films (kaart 10); op geen enkele tabel en geen andere functie.
     app = [r for r in rechten if r["wie"] == "app_read"]
     vreemd = [r["object"] for r in app
-              if r["soort"] not in ("database", "schema") and not (r["soort"] == "view" and r["rechten"] == "SELECT")]
-    c.eis(not vreemd, f"app_read heeft meer dan SELECT op views: {vreemd}")
+              if r["soort"] not in ("database", "schema")
+              and not (r["soort"] == "view" and r["rechten"] == "SELECT")
+              and not (r["soort"] == "functie" and r["object"] == "search_films()" and r["rechten"] == "EXECUTE")]
+    c.eis(not vreemd, f"app_read heeft meer dan SELECT op views en EXECUTE op search_films: {vreemd}")
+    c.eis(any(r["object"] == "search_films()" for r in app), "app_read mag search_films niet uitvoeren")
     views = sum(1 for r in app if r["soort"] == "view")
     # editor en junior_editor: UPDATE alleen op de twee kolommen van rating,
     # en nergens INSERT, DELETE of TRUNCATE.
@@ -406,7 +410,7 @@ def test_privileges():
     standaard = " ".join(r["acl"] for r in tabel(u, "=== 3."))
     c.eis("editor=r/" in standaard and "app_read" not in standaard,
           f"standaardrechten {standaard}")
-    return u, f"PUBLIC niets; app_read alleen {views} views; UPDATE alleen op 2 kolommen van rating; imdb_owner overal SET zonder INHERIT", c
+    return u, f"PUBLIC niets; app_read alleen {views} views en search_films; UPDATE alleen op 2 kolommen van rating; imdb_owner overal SET zonder INHERIT", c
 
 
 def test_views():
@@ -426,6 +430,79 @@ def test_views():
     return u, "alle drie views geven rijen; stemmengrens gerespecteerd; een rij per film in v_film_detail", c
 
 
+def test_search_sync():
+    code, u = draai_sql("search_sync.sql")
+    c = Controle()
+    c.exitcode(code)
+    # Enige fouten: app_read mag film_search niet lezen en niet synchroniseren.
+    c.precies_deze_fouten(u, ["permission denied for table film_search",
+                              "permission denied for function refresh_film_search"])
+    # Begin: een zoekrij per film en geen drift (volledige vergelijking met de bron).
+    begin = tabel(u, "=== Begintoestand")[0]
+    c.eis(begin["zoekrijen"] == begin["films"], f"begin: {begin['zoekrijen']} zoekrijen voor {begin['films']} films")
+    c.eis(begin["drift"] == "0", f"begin: drift {begin['drift']}")
+    inception_begin = tabel(u, "=== Begintoestand", 1)
+    # P1: een nieuwe naam staat in elke film van de persoon, de oude nergens meer als acteur.
+    p1 = tabellen(sectie(u, "=== P1"))
+    c.eis(p1[0][0]["treffers_hernoemd"] == "0", "P1: nieuwe naam al gevonden voor de wijziging")
+    na = p1[2][0]
+    c.eis(int(na["treffers_hernoemd"]) > 0 and na["treffers_hernoemd"] == na["verwacht"],
+          f"P1: {na['treffers_hernoemd']} treffers, verwacht {na['verwacht']}")
+    c.eis(na["oude_naam_bij_acteurs"] == "0", "P1: oude naam nog bij de acteurs")
+    c.eis("Leonardo Hernoemd" in p1[3][0]["actors"], "P1: nieuwe naam niet in de rij van Inception")
+    # A1-A3: acteur toevoegen, verhuizen (oude en nieuwe film), verwijderen.
+    a1 = tabellen(sectie(u, "=== A1"))
+    c.eis("Zoekmans" not in a1[0][0]["actors"] and "Zoekmans" in a1[2][0]["actors"],
+          "A1: Zoekmans niet toegevoegd aan Antichrist")
+    c.eis([r["title_id"] for r in a1[3]] == ["31171"], "A1: zoeken vindt Antichrist niet")
+    a2 = {r["title_id"]: r["actors"] for r in tabellen(sectie(u, "=== A2"))[1]}
+    c.eis("Zoekmans" not in a2.get("31171", "") and "Zoekmans" in a2.get("178383", ""),
+          "A2: verhuizing niet in beide films verwerkt")
+    c.eis([r["title_id"] for r in tabellen(sectie(u, "=== A2"))[2]] == ["178383"], "A2: zoeken vindt Creep niet")
+    a3 = tabellen(sectie(u, "=== A3"))
+    c.eis("Zoekmans" not in a3[0][0]["actors"] and a3[1][0]["treffers_zoekmans"] == "0",
+          "A3: verwijderde acteur nog in film_search")
+    # T1/T2: titel en originele titel.
+    t1 = tabellen(sectie(u, "=== T1"))
+    c.eis(t1[0][0]["treffers_titeltest"] == "0" and t1[1][0]["primary_title"] == "Inception Titeltest"
+          and [r["title_id"] for r in t1[2]] == ["86933"], "T1: nieuwe titel niet gesynchroniseerd")
+    t2 = tabellen(sectie(u, "=== T2"))
+    c.eis(t2[0][0]["inception_bij_origen"] == "0" and t2[1][0]["original_title"] == "Origen"
+          and t2[2][0]["inception_bij_origen"] == "1", "T2: originele titel niet gesynchroniseerd")
+    # G1/G2: genre toevoegen en weghalen, genre hernoemen.
+    g1 = tabellen(sectie(u, "=== G1"))
+    c.eis("Western" not in g1[0][0]["genres"] and "Western" in g1[1][0]["genres"]
+          and g1[2][0]["genres"] == g1[0][0]["genres"], "G1: genre niet toegevoegd en weer weggehaald")
+    g2 = tabellen(sectie(u, "=== G2"))
+    c.eis(g2[0][0]["treffers_spelshow"] == "0" and int(g2[1][0]["films_met_genre"]) > 0
+          and g2[1][0]["treffers_spelshow"] == g2[1][0]["films_met_genre"], "G2: hernoemd genre niet in alle films")
+    # F1: film verwijderen neemt de zoekrij mee.
+    f1 = tabellen(sectie(u, "=== F1"))
+    c.eis(len(f1[0]) == 1 and f1[1][0]["zoekrijen_a_thin_life"] == "0", "F1: zoekrij blijft na het verwijderen")
+    # D1: een wijziging door dba synchroniseert ook.
+    c.resultaat_in_sectie(u, "=== D1", "UPDATE 1")
+    d1 = tabellen(sectie(u, "=== D1"))
+    c.eis(d1[1][0]["directors"] == "Christopher Dbatest", "D1: wijziging door dba niet in film_search")
+    c.eis(int(d1[2][0]["treffers_dbatest"]) > 0 and d1[2][0]["treffers_dbatest"] == d1[2][0]["verwacht"],
+          "D1: niet elke film van de persoon gesynchroniseerd")
+    # R1: app_read mag zoeken, maar film_search niet lezen of synchroniseren.
+    c.eis(len(tabel(u, "=== R1")) >= 1, "R1: app_read vindt niets met search_films")
+    c.fout_in_sectie(u, "=== R1", "permission denied for table film_search")
+    c.fout_in_sectie(u, "=== R1", "permission denied for function refresh_film_search")
+    # Na alle wijzigingen (nog voor de ROLLBACK): geen drift in de geraakte films.
+    controle = tabel(u, "=== Controle")[0]
+    c.eis(int(controle["geraakte_films"]) > 0 and controle["drift"] == "0",
+          f"drift {controle['drift']} in {controle['geraakte_films']} geraakte films")
+    # Na de ROLLBACK: zoals in het begin.
+    eind = tabellen(sectie(u, "=== Eindtoestand"))
+    c.eis(eind[0][0]["zoekrijen"] == begin["films"] and eind[0][0]["films"] == begin["films"],
+          "eindtoestand: aantal zoekrijen of films verschilt van het begin")
+    c.eis(eind[1] == inception_begin, "eindtoestand: rij van Inception verschilt van het begin")
+    c.eis(eind[2][0]["treffers_testnamen"] == "0", "eindtoestand: testnamen nog vindbaar")
+    return u, (f"geen drift ({begin['zoekrijen']} rijen); naam, acteur (toevoegen, verhuizen, weg), titel, "
+               f"genre en verwijderde film gesynchroniseerd; ook door dba; app_read alleen zoeken"), c
+
+
 # ---------------------------------------------------------------------
 # Data voor en na: is er blijvend iets veranderd?
 # ---------------------------------------------------------------------
@@ -436,6 +513,7 @@ SELECT (SELECT count(*) FROM title), (SELECT count(*) FROM rating),
        (SELECT count(*) FROM title_genre), (SELECT count(*) FROM person),
        (SELECT count(*) FROM profession), (SELECT count(*) FROM person_profession),
        (SELECT count(*) FROM role_category), (SELECT count(*) FROM title_principal),
+       (SELECT count(*) FROM film_search),
        (SELECT sum(num_votes) FROM rating), (SELECT sum(average_rating) FROM rating),
        (SELECT string_agg(t.imdb_tconst || ' ' || t.primary_title || ' '
                           || r.average_rating || ' ' || r.num_votes, '; ' ORDER BY t.title_id)
@@ -464,6 +542,7 @@ SQL_TESTS = [
     ("rls.sql", test_rls),
     ("privileges.sql", test_privileges),
     ("views.sql", test_views),
+    ("search_sync.sql", test_search_sync),
 ]
 
 
