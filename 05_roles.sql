@@ -1,5 +1,5 @@
 -- =====================================================================
--- 05_roles.sql  -  de rollen en gebruikers (kaart 9, deel 1)
+-- 05_roles.sql  -  de rollen en gebruikers (kaart 9, deel 1; junior_editor: kaart 9b)
 --
 -- UITVOEREN ALS postgres (superuser), NIET als imdb_owner:
 --   psql -X -v ON_ERROR_STOP=1 -h localhost -p 5432 -U postgres -d imdb -f 05_roles.sql
@@ -21,6 +21,7 @@
 --   psql -X -h localhost -U postgres -d imdb -c "\password app_user"
 --   psql -X -h localhost -U postgres -d imdb -c "\password editor_user"
 --   psql -X -h localhost -U postgres -d imdb -c "\password admin_user"
+--   psql -X -h localhost -U postgres -d imdb -c "\password junior_user"
 -- Zolang een gebruiker geen wachtwoord heeft, kan hij niet inloggen
 -- (met scram-sha-256 in pg_hba.conf).
 -- =====================================================================
@@ -45,6 +46,11 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'dba') THEN
         CREATE ROLE dba NOLOGIN;
     END IF;
+    -- kaart 9b: een editor die alleen recente films mag wijzigen
+    -- (row-level security, zie 05b_rls.sql)
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'junior_editor') THEN
+        CREATE ROLE junior_editor NOLOGIN;
+    END IF;
 
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_user') THEN
         CREATE ROLE app_user LOGIN INHERIT;
@@ -54,6 +60,9 @@ BEGIN
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'admin_user') THEN
         CREATE ROLE admin_user LOGIN INHERIT;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'junior_user') THEN
+        CREATE ROLE junior_user LOGIN INHERIT;
     END IF;
 END
 $$;
@@ -69,17 +78,19 @@ $$;
 GRANT app_read TO app_user;
 GRANT editor   TO editor_user;
 GRANT dba      TO admin_user;
+GRANT junior_editor TO junior_user;
 
 
 -- ---------------------------------------------------------------------
 -- 3. imdb_owner mag de groepsrollen aannemen voor de tests
 -- ---------------------------------------------------------------------
 -- tests/security.sql draait als imdb_owner (via tests/psql.py, zonder
--- extra wachtwoorden) en doet SET ROLE app_read / editor / dba.
+-- extra wachtwoorden) en doet SET ROLE app_read / editor / dba;
+-- tests/rls.sql doet SET ROLE junior_editor.
 -- Daarvoor moet imdb_owner lid zijn van die rollen:
 --   SET TRUE      hij mag SET ROLE doen naar die rol;
 --   INHERIT FALSE hij krijgt hun rechten NIET automatisch. Pas na
 --                 SET ROLE heeft hij de rechten van die rol, en dan
 --                 alleen die (en niet meer die van eigenaar).
 -- Geen ADMIN OPTION: imdb_owner kan zelf niemand lid maken.
-GRANT app_read, editor, dba TO imdb_owner WITH INHERIT FALSE, SET TRUE;
+GRANT app_read, editor, dba, junior_editor TO imdb_owner WITH INHERIT FALSE, SET TRUE;

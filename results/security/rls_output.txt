@@ -1,0 +1,143 @@
+BEGIN;
+BEGIN
+=== RLS staat aan op rating, met deze policies ===
+SELECT relname, relrowsecurity AS rls, relforcerowsecurity AS force
+FROM pg_class WHERE oid = 'rating'::regclass;
+ relname | rls | force 
+---------+-----+-------
+ rating  | t   | f
+(1 row)
+
+SELECT policyname, roles, cmd, qual AS using_expr, with_check
+FROM pg_policies WHERE tablename = 'rating' ORDER BY policyname;
+       policyname       |         roles          |  cmd   |                                                          using_expr                                                          |                                                          with_check                                                          
+------------------------+------------------------+--------+------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------
+ rating_dba_alles       | {dba}                  | ALL    | true                                                                                                                         | true
+ rating_editor_wijzigen | {editor}               | UPDATE | true                                                                                                                         | true
+ rating_junior_recent   | {junior_editor}        | UPDATE | (EXISTS ( SELECT 1                                                                                                          +| (EXISTS ( SELECT 1                                                                                                          +
+                        |                        |        |    FROM title t                                                                                                             +|    FROM title t                                                                                                             +
+                        |                        |        |   WHERE ((t.title_id = rating.title_id) AND ((t.start_year)::numeric >= (EXTRACT(year FROM CURRENT_DATE) - (1)::numeric))))) |   WHERE ((t.title_id = rating.title_id) AND ((t.start_year)::numeric >= (EXTRACT(year FROM CURRENT_DATE) - (1)::numeric)))))
+ rating_lezen           | {editor,junior_editor} | SELECT | true                                                                                                                         | 
+(4 rows)
+
+=== junior_editor ===
+SET ROLE junior_editor;
+SET
+--- junior_editor, mag: alle ratings lezen, oud en recent ---
+SELECT t.primary_title, t.start_year, r.average_rating, r.num_votes
+FROM rating r JOIN title t USING (title_id)
+WHERE r.title_id IN (62533, 86933)
+ORDER BY t.start_year;
+   primary_title   | start_year | average_rating | num_votes 
+-------------------+------------+----------------+-----------
+ Inception         |       2010 |            8.8 |   2893787
+ Project Hail Mary |       2026 |            8.2 |    612354
+(2 rows)
+
+--- junior_editor, mag: rating van een recente film wijzigen ---
+UPDATE rating SET num_votes = num_votes + 1, average_rating = 8.3
+WHERE title_id = 62533;
+UPDATE 1
+--- junior_editor, oude film: 0 rijen, GEEN fout ---
+UPDATE rating SET num_votes = num_votes + 1, average_rating = 8.9
+WHERE title_id = 86933;
+UPDATE 0
+EXPLAIN (COSTS OFF)
+UPDATE rating SET num_votes = num_votes + 1 WHERE title_id = 86933;
+                                             QUERY PLAN                                              
+-----------------------------------------------------------------------------------------------------
+ Update on rating
+   ->  Index Scan using rating_pkey on rating
+         Index Cond: (title_id = 86933)
+         Filter: EXISTS(SubPlan 3)
+         SubPlan 3
+           ->  Index Scan using title_pkey on title t_1
+                 Index Cond: (title_id = rating.title_id)
+                 Filter: ((start_year)::numeric >= (EXTRACT(year FROM CURRENT_DATE) - '1'::numeric))
+   SubPlan 1
+     ->  Index Scan using title_pkey on title t
+           Index Cond: (title_id = rating.title_id)
+           Filter: ((start_year)::numeric >= (EXTRACT(year FROM CURRENT_DATE) - '1'::numeric))
+(12 rows)
+
+--- junior_editor, tegenproef GRANT: een kolom zonder kolomrecht ---
+UPDATE rating SET title_id = title_id WHERE title_id = 62533;
+psql:tests/rls.sql:72: ERROR:  permission denied for table rating
+RESET ROLE;
+RESET
+--- resultaat van junior_editor (als imdb_owner bekeken) ---
+SELECT t.primary_title, r.average_rating, r.num_votes
+FROM rating r JOIN title t USING (title_id)
+WHERE r.title_id IN (62533, 86933)
+ORDER BY t.start_year;
+   primary_title   | average_rating | num_votes 
+-------------------+----------------+-----------
+ Inception         |            8.8 |   2893787
+ Project Hail Mary |            8.3 |    612355
+(2 rows)
+
+SELECT title_id, old_average_rating, new_average_rating,
+       old_num_votes, new_num_votes, changed_by
+FROM rating_audit;
+ title_id | old_average_rating | new_average_rating | old_num_votes | new_num_votes | changed_by 
+----------+--------------------+--------------------+---------------+---------------+------------
+    62533 |                8.2 |                8.3 |        612354 |        612355 | imdb_owner
+(1 row)
+
+=== default deny: GRANT zonder policy ===
+GRANT SELECT ON rating TO app_read;
+GRANT
+SET ROLE app_read;
+SET
+SELECT count(*) AS zichtbare_ratings FROM rating;
+ zichtbare_ratings 
+-------------------
+                 0
+(1 row)
+
+RESET ROLE;
+RESET
+REVOKE SELECT ON rating FROM app_read;
+REVOKE
+=== editor: oude film wijzigen, zoals voor RLS ===
+SET ROLE editor;
+SET
+UPDATE rating SET num_votes = num_votes + 1 WHERE title_id = 86933;
+UPDATE 1
+RESET ROLE;
+RESET
+=== dba: oude film wijzigen, zoals voor RLS ===
+SET ROLE dba;
+SET
+UPDATE rating SET num_votes = num_votes + 1 WHERE title_id = 86933;
+UPDATE 1
+RESET ROLE;
+RESET
+=== app_read: via de view nog altijd elke rating ===
+SET ROLE app_read;
+SET
+SELECT primary_title, start_year, average_rating, num_votes
+FROM v_film_detail WHERE title_id IN (62533, 86933)
+ORDER BY start_year;
+   primary_title   | start_year | average_rating | num_votes 
+-------------------+------------+----------------+-----------
+ Inception         |       2010 |            8.8 |   2893789
+ Project Hail Mary |       2026 |            8.3 |    612355
+(2 rows)
+
+RESET ROLE;
+RESET
+ROLLBACK;
+ROLLBACK
+=== eindtoestand: data ongewijzigd ===
+SELECT t.primary_title, r.average_rating, r.num_votes,
+       (SELECT count(*) FROM rating_audit) AS auditrijen
+FROM rating r JOIN title t USING (title_id)
+WHERE r.title_id IN (62533, 86933)
+ORDER BY t.start_year;
+   primary_title   | average_rating | num_votes | auditrijen 
+-------------------+----------------+-----------+------------
+ Inception         |            8.8 |   2893787 |          0
+ Project Hail Mary |            8.2 |    612354 |          0
+(2 rows)
+

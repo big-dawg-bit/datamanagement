@@ -12,6 +12,10 @@
 --
 -- De eigenaar (imdb_owner) laten we weg: die heeft altijd alles.
 --
+-- Row-level security (kaart 9b) staat NIET in een ACL: een ACL zegt
+-- alleen welke tabel of kolom, niet welke rijen. De policies staan in
+-- pg_policies; die toont tests/rls.sql.
+--
 -- Uitvoeren:
 --   python tests/psql.py -f tests/privileges.sql > results/security/privileges_output.txt
 -- In psql kan het ook kort met \dp (tabellen) en \l (databanken), maar
@@ -64,7 +68,7 @@ SELECT r.rolname  AS rol,
 FROM pg_auth_members am
 JOIN pg_roles r ON r.oid = am.roleid
 JOIN pg_roles m ON m.oid = am.member
-WHERE r.rolname IN ('app_read', 'editor', 'dba')
+WHERE r.rolname IN ('app_read', 'editor', 'dba', 'junior_editor')
 ORDER BY r.rolname, m.rolname;
 
 \echo '=== 3. Standaardrechten voor objecten die imdb_owner later maakt ==='
