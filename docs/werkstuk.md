@@ -2,7 +2,7 @@
 
 Arnaud Raspé, Data Management TI3, Erasmushogeschool Brussel
 
-TODO Arnaud: datum van indienen en academiejaar invullen.
+Academiejaar 2026-2027. Ingediend in januari 2027.
 
 ## Waar staat wat
 
@@ -28,7 +28,7 @@ De databank is een filmcatalogus. Ze bevat films, hun score op IMDb, hun genres 
 
 Een website leest de catalogus: een film opzoeken, de beste films per genre, de filmografie van een persoon, en zoeken op een woord dat in de titel, bij de acteurs, bij de regisseurs of in het genre mag staan. Een kleine redactie verbetert scores met de hand.
 
-TODO Arnaud: waarom je deze use-case gekozen hebt en voor wie zo'n catalogus in de praktijk zou dienen.
+Ik kijk zelf veel films en gebruik IMDb vooral om te zien welke score andere mensen aan een film geven. Daarom koos ik voor een filmcatalogus: een databank waarin je films, personen en scores opzoekt. Zo'n catalogus wordt gebruikt door een website of app waar bezoekers films zoeken, en door redacteurs die de scores beheren.
 
 ### Wie heeft toegang
 
@@ -240,7 +240,7 @@ Alleen personen die in minstens een van die films meewerken, komen in `person`.
 
 De eerste import gebruikte `--min-year 2022` om de importer te testen. Daarna is de subset vergroot naar 2000, op dezelfde staging (`--skip-staging`). Het resultaat: de doeltabellen zijn samen 834 MB, de staging-tabellen 10 GB (`results/tabelgroottes_minyear2000.txt`). De grootste tabel, `title_principal`, heeft 4.921.435 rijen. Dat is groot genoeg om het verschil tussen een index en een volledige scan te meten.
 
-TODO Arnaud: waarom je bij 2000 gestopt bent en niet alle films genomen hebt.
+Ik nam alleen films vanaf 2000. Dat zijn nog altijd 391.307 films en 4.921.435 rijen in `title_principal`, dus groot genoeg om te tonen dat de indexen en de zoektabel echt verschil maken. Zonder de extra indexen duurt een zoekopdracht 86,566 tot 257,039 ms, met de indexen minder dan een milliseconde (deel 6).
 
 ### Het importproces
 
@@ -402,7 +402,7 @@ Een trigger geldt voor elke UPDATE, ook voor een query in psql of een fout in ee
 
 De functie is `SECURITY DEFINER`: ze schrijft de auditrij met de rechten van de eigenaar. De redacteur heeft zelf geen INSERT-recht op `rating_audit` en kan het logboek dus niet vervalsen. `changed_by` is `session_user`, de rol die ingelogd is. Een UPDATE die niets verandert, wordt niet gelogd.
 
-TODO Arnaud: je eigen motivatie voor de audit op `rating`. Welke concrete nood is er in jouw use-case om te weten wie een score wijzigde?
+Ik houd de audit alleen bij op `rating`, niet op alle tabellen. De rest van de data komt uit de IMDb-import en verandert niet. De score en het aantal stemmen zijn de enige kolommen die redacteurs met de hand kunnen aanpassen. Juist die score is waar gebruikers naar kijken om te kiezen welke film ze bekijken. Als iemand een score verkeerd of bewust aanpast, wil ik kunnen zien wie dat deed, wanneer, en wat de oude waarde was, zodat ik het kan terugzetten.
 
 **Afgewezen.**
 
@@ -569,7 +569,7 @@ Er zijn vier policies: iedereen met leesrecht ziet alle rijen (`rating_lezen`), 
 
 Een UPDATE van een beginnende redacteur op een oudere film geeft `UPDATE 0` en geen fout: de rij bestaat voor hem niet als rij die hij mag wijzigen.
 
-TODO Arnaud: waarom deze regel past bij je use-case (bv. scores van recente films veranderen nog vaak, die van oude films niet).
+Een beginnende redacteur mag alleen scores van recente films aanpassen: films van het lopende of het vorige jaar (in 2026 dus films vanaf 2025). Oudere films zijn al lang bekend en hun score steunt op veel stemmen: een fout daar valt bij veel gebruikers op. Zo kan een nieuwe redacteur eerst leren op recente films, terwijl een ervaren redacteur alles mag aanpassen. Dat is least privilege: iemand krijgt alleen de rechten die hij nodig heeft.
 
 **Afgewezen.**
 
@@ -646,7 +646,7 @@ Buffers = pagina's van 8 kB: "hit" zat al in het geheugen van PostgreSQL, "read"
 
 **De prijs bij schrijven.** 10.000 titels invoegen kost 62,856 ms zonder extra indexen en zonder trigger, 176,011 ms met de twee extra indexen op `title`, en 7.936,431 ms met ook de synchronisatie-trigger. Van die laatste tijd zit 7.748,112 ms in de trigger. Daarom zet de importer de trigger uit en vult hij de zoektabel in een keer.
 
-TODO Arnaud: je eigen besluit. Wegen de kosten bij het schrijven op tegen de winst bij het lezen, voor een catalogus die vooral gelezen wordt?
+**Besluit.** Ja, de indexen en triggers zijn het waard. Lezen gaat veel sneller: zoeken op "washington" duurt 616,732 ms via de gewone tabellen en 0,279 ms via `film_search`. Schrijven wordt wel trager: 10.000 nieuwe films invoegen duurt 176,011 ms zonder de zoektrigger en 7.936,431 ms met. Maar in deze databank wordt veel meer gelezen dan geschreven. Bezoekers zoeken de hele dag, terwijl er maar af en toe een film bijkomt of een naam verandert. Grote imports zijn het enige moment waarop schrijven zwaar weegt, en daarom zet de importer de triggers uit en bouwt hij de zoektabel op het einde in een keer opnieuw op.
 
 ## 7. Tests
 
@@ -788,9 +788,40 @@ Die drie staan in `.gitignore` en zijn nooit gecommit. De IMDb-bestanden zelf wo
 
 **Cursus**
 
-- TODO Arnaud: het cursusmateriaal van Data Management dat je gebruikt hebt.
+Lesmateriaal Data Management TI3 (Erasmushogeschool Brussel, Canvas, academiejaar 2026-2027), modules:
 
-TODO Arnaud: de pagina's van de PostgreSQL-documentatie en andere bronnen die je zelf geraadpleegd hebt, met de datum. Zet hier alleen wat je echt gebruikt hebt.
+- Database security (users, privileges and roles)
+- Views
+- Sequences
+- Optimizing SQL Queries (indexes, query optimizer, execution plan)
+- PL/SQL: Triggers
+- Denormalisation (relational vs. hierarchical models)
+- Feedback van de docent op het projectvoorstel (flat table voor de zoekfunctie)
+
+**PostgreSQL-documentatie** (versie 17, geraadpleegd december 2026)
+
+- Indexen: CREATE INDEX: https://www.postgresql.org/docs/17/sql-createindex.html
+- Indextypes (B-tree, GIN): https://www.postgresql.org/docs/17/indexes-types.html
+- Indexen op een expressie (`lower(...)`): https://www.postgresql.org/docs/17/indexes-expressional.html
+- Operatorklassen (`text_pattern_ops`): https://www.postgresql.org/docs/17/indexes-opclass.html
+- Extensie pg_trgm: https://www.postgresql.org/docs/17/pgtrgm.html
+- EXPLAIN: https://www.postgresql.org/docs/17/sql-explain.html
+- Een uitvoeringsplan lezen (Using EXPLAIN): https://www.postgresql.org/docs/17/using-explain.html
+- CREATE VIEW: https://www.postgresql.org/docs/17/sql-createview.html
+- CREATE TRIGGER: https://www.postgresql.org/docs/17/sql-createtrigger.html
+- Triggerfuncties in PL/pgSQL: https://www.postgresql.org/docs/17/plpgsql-trigger.html
+- CREATE FUNCTION (`SECURITY DEFINER`): https://www.postgresql.org/docs/17/sql-createfunction.html
+- Identity-kolommen: https://www.postgresql.org/docs/17/ddl-identity-columns.html
+- Gegenereerde kolommen (de `tsvector` in `film_search`): https://www.postgresql.org/docs/17/ddl-generated-columns.html
+- Full text search: https://www.postgresql.org/docs/17/textsearch.html
+- CREATE ROLE: https://www.postgresql.org/docs/17/sql-createrole.html
+- GRANT: https://www.postgresql.org/docs/17/sql-grant.html
+- ALTER DEFAULT PRIVILEGES: https://www.postgresql.org/docs/17/sql-alterdefaultprivileges.html
+- Row security policies: https://www.postgresql.org/docs/17/ddl-rowsecurity.html
+- CREATE POLICY: https://www.postgresql.org/docs/17/sql-createpolicy.html
+- COPY: https://www.postgresql.org/docs/17/sql-copy.html
+- COMMENT: https://www.postgresql.org/docs/17/sql-comment.html
+- pg_dump: https://www.postgresql.org/docs/17/app-pgdump.html
 
 ## 12. Gebruik van AI
 
