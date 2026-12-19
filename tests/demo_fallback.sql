@@ -134,17 +134,24 @@ INSERT INTO rating_audit (title_id, operation, changed_by) VALUES (86933, 'UPDAT
 ROLLBACK;
 
 \echo '=== 4c. RLS junior_editor: alles lezen, recent UPDATE 1, oud UPDATE 0, kolom zonder recht geweigerd ==='
+-- De recente film: de meest gestemde film uit het lopende of het vorige
+-- jaar (dezelfde voorwaarde als de policy); \gset bewaart hem in :recent_id.
+SELECT t.title_id AS recent_id, t.primary_title AS recent_titel, t.start_year
+FROM rating r JOIN title t USING (title_id)
+WHERE t.start_year >= extract(year FROM current_date) - 1
+ORDER BY r.num_votes DESC, t.title_id LIMIT 1
+\gset
 BEGIN;
 SET LOCAL ROLE junior_editor;
 SELECT t.primary_title, t.start_year, r.average_rating, r.num_votes
 FROM rating r JOIN title t USING (title_id)
-WHERE r.title_id IN (62533, 86933) ORDER BY t.start_year;
--- Verwacht: UPDATE 1 (Project Hail Mary, 2026)
-UPDATE rating SET num_votes = num_votes + 1, average_rating = 8.3 WHERE title_id = 62533;
+WHERE r.title_id IN (:recent_id, 86933) ORDER BY t.start_year;
+-- Verwacht: UPDATE 1 (de recente film)
+UPDATE rating SET num_votes = num_votes + 1, average_rating = 8.3 WHERE title_id = :recent_id;
 -- Verwacht: UPDATE 0, geen fout (Inception, 2010)
 UPDATE rating SET num_votes = num_votes + 1, average_rating = 8.9 WHERE title_id = 86933;
 -- Verwacht: ERROR:  permission denied for table rating
-UPDATE rating SET title_id = title_id WHERE title_id = 62533;
+UPDATE rating SET title_id = title_id WHERE title_id = :recent_id;
 ROLLBACK;
 
 \echo '=== 4d. Rechten dba: elke tabel wijzigen mag, een rol aanmaken niet ==='

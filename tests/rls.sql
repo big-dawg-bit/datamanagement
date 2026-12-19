@@ -5,10 +5,11 @@
 -- rollen aan, zoals tests/security.sql.
 --
 -- Testfilms:
---   recent: Project Hail Mary (2026), title_id 62533, tt12042730
---   oud:    Inception (2010),          title_id 86933, tt1375666
--- (Project Hail Mary blijft "recent" tot eind 2027: de policy rekent met
--- current_date.)
+--   recent: wordt bij elke run gekozen (zie "gekozen recente film"
+--           hieronder), met dezelfde voorwaarde als de policy. Een vaste
+--           film zou een jaar later niet meer "recent" zijn, want de
+--           policy rekent met current_date.
+--   oud:    Inception (2010), title_id 86933, tt1375666
 --
 -- Alles in een transactie met ROLLBACK op het einde: de data blijft zoals
 -- ze was. (De teller van rating_audit loopt wel door bij de UPDATEs.)
@@ -22,6 +23,21 @@
 \set ECHO queries
 
 BEGIN;
+
+\echo '=== gekozen recente film ==='
+-- De film met de meeste stemmen uit het lopende of het vorige jaar: de
+-- voorwaarde op start_year is dezelfde als in de policy
+-- rating_junior_recent. \gset bewaart de rij in de psql-variabelen
+-- :recent_id en :recent_titel voor de rest van het script.
+-- Verwacht: 1 rij. Geen rij betekent: de data is te oud voor deze test
+-- (geen film met een rating uit het lopende of het vorige jaar).
+SELECT t.title_id AS recent_id, t.primary_title AS recent_titel, t.start_year
+FROM rating r JOIN title t USING (title_id)
+WHERE t.start_year >= extract(year FROM current_date) - 1
+ORDER BY r.num_votes DESC, t.title_id
+LIMIT 1
+\gset
+SELECT :recent_id AS recent_id, :'recent_titel' AS recent_titel, :start_year AS start_year;
 
 \echo '=== RLS staat aan op rating, met deze policies ==='
 -- Verwacht: rating | t | f  (FORCE staat uit: de eigenaar slaat RLS over)
@@ -39,16 +55,16 @@ FROM pg_policies WHERE tablename = 'rating' ORDER BY policyname;
 SET ROLE junior_editor;
 
 \echo '--- junior_editor, mag: alle ratings lezen, oud en recent ---'
--- Verwacht: 2 rijen (Inception 2010 en Project Hail Mary 2026)
+-- Verwacht: 2 rijen (Inception 2010 en de recente film)
 SELECT t.primary_title, t.start_year, r.average_rating, r.num_votes
 FROM rating r JOIN title t USING (title_id)
-WHERE r.title_id IN (62533, 86933)
+WHERE r.title_id IN (:recent_id, 86933)
 ORDER BY t.start_year;
 
 \echo '--- junior_editor, mag: rating van een recente film wijzigen ---'
 -- Verwacht: UPDATE 1
 UPDATE rating SET num_votes = num_votes + 1, average_rating = 8.3
-WHERE title_id = 62533;
+WHERE title_id = :recent_id;
 
 \echo '--- junior_editor, oude film: 0 rijen, GEEN fout ---'
 -- Verwacht: UPDATE 0
@@ -72,17 +88,17 @@ UPDATE rating SET num_votes = num_votes + 1 WHERE title_id = 86933;
 -- Verwacht: ERROR:  permission denied for table rating
 -- Dit is een GRANT-controle: die gebeurt een keer voor het hele
 -- statement, nog voor er een rij gelezen wordt. Daarom WEL een fout.
-UPDATE rating SET title_id = title_id WHERE title_id = 62533;
+UPDATE rating SET title_id = title_id WHERE title_id = :recent_id;
 
 RESET ROLE;
 
 \echo '--- resultaat van junior_editor (als imdb_owner bekeken) ---'
 -- Verwacht: Inception 8.8 | 2893787 (ongewijzigd)
---           Project Hail Mary 8.3 | 612355 (gewijzigd)
---           1 auditrij, voor title_id 62533
+--           de recente film 8.3 en 1 stem meer (gewijzigd)
+--           1 auditrij, voor de recente film
 SELECT t.primary_title, r.average_rating, r.num_votes
 FROM rating r JOIN title t USING (title_id)
-WHERE r.title_id IN (62533, 86933)
+WHERE r.title_id IN (:recent_id, 86933)
 ORDER BY t.start_year;
 SELECT title_id, old_average_rating, new_average_rating,
        old_num_votes, new_num_votes, changed_by
@@ -122,17 +138,17 @@ RESET ROLE;
 SET ROLE app_read;
 -- Verwacht: 2 rijen, allebei met een rating (Inception nu 2893789)
 SELECT primary_title, start_year, average_rating, num_votes
-FROM v_film_detail WHERE title_id IN (62533, 86933)
+FROM v_film_detail WHERE title_id IN (:recent_id, 86933)
 ORDER BY start_year;
 RESET ROLE;
 
 ROLLBACK;
 
 \echo '=== eindtoestand: data ongewijzigd ==='
--- Verwacht: Inception 8.8 | 2893787, Project Hail Mary 8.2 | 612354,
+-- Verwacht: Inception 8.8 | 2893787, de recente film zoals in het begin,
 --           0 auditrijen
 SELECT t.primary_title, r.average_rating, r.num_votes,
        (SELECT count(*) FROM rating_audit) AS auditrijen
 FROM rating r JOIN title t USING (title_id)
-WHERE r.title_id IN (62533, 86933)
+WHERE r.title_id IN (:recent_id, 86933)
 ORDER BY t.start_year;

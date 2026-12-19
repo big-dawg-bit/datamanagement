@@ -1,5 +1,17 @@
 BEGIN;
 BEGIN
+=== gekozen recente film ===
+SELECT t.title_id AS recent_id, t.primary_title AS recent_titel, t.start_year
+FROM rating r JOIN title t USING (title_id)
+WHERE t.start_year >= extract(year FROM current_date) - 1
+ORDER BY r.num_votes DESC, t.title_id
+LIMIT 1
+SELECT 62533 AS recent_id, 'Project Hail Mary' AS recent_titel, 2026 AS start_year;
+ recent_id |   recent_titel    | start_year 
+-----------+-------------------+------------
+     62533 | Project Hail Mary |       2026
+(1 row)
+
 === RLS staat aan op rating, met deze policies ===
 SELECT relname, relrowsecurity AS rls, relforcerowsecurity AS force
 FROM pg_class WHERE oid = 'rating'::regclass;
@@ -62,7 +74,7 @@ UPDATE rating SET num_votes = num_votes + 1 WHERE title_id = 86933;
 
 --- junior_editor, tegenproef GRANT: een kolom zonder kolomrecht ---
 UPDATE rating SET title_id = title_id WHERE title_id = 62533;
-psql:tests/rls.sql:72: ERROR:  permission denied for table rating
+psql:tests/rls.sql:91: ERROR:  permission denied for table rating
 RESET ROLE;
 RESET
 --- resultaat van junior_editor (als imdb_owner bekeken) ---

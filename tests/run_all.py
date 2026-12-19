@@ -349,7 +349,11 @@ def test_rls():
     na = {r["primary_title"]: (r["average_rating"], r["num_votes"])
           for r in tabel(u, "--- resultaat van junior_editor")}
     gewijzigd = sorted(t for t in begin if na.get(t) != begin[t])
-    c.eis(gewijzigd == ["Project Hail Mary"], f"gewijzigde films na junior_editor: {gewijzigd}")
+    # De recente film kiest rls.sql zelf (meeste stemmen, lopend of vorig jaar).
+    gekozen = tabel(u, "=== gekozen recente film")
+    c.eis(len(gekozen) == 1, "geen recente film met een rating gevonden (data te oud voor deze test)")
+    recent = [r["recent_titel"] for r in gekozen]
+    c.eis(gewijzigd == recent, f"gewijzigde films na junior_editor: {gewijzigd}, verwacht {recent}")
     c.eis(len(tabel(u, "--- resultaat van junior_editor", 1)) == 1, "niet precies 1 auditrij")
     # Default deny: GRANT zonder policy ziet 0 rijen.
     c.eis(waarde(u, "=== default deny", "zichtbare_ratings") == "0", "default deny: rijen zichtbaar zonder policy")
@@ -526,7 +530,10 @@ SELECT (SELECT count(*) FROM title), (SELECT count(*) FROM rating),
        (SELECT string_agg(t.imdb_tconst || ' ' || t.primary_title || ' '
                           || r.average_rating || ' ' || r.num_votes, '; ' ORDER BY t.title_id)
         FROM title t JOIN rating r USING (title_id)
-        WHERE t.title_id IN (62533, 86933))
+        WHERE t.title_id = 86933
+           OR t.title_id = (SELECT r2.title_id FROM rating r2 JOIN title t2 USING (title_id)
+                            WHERE t2.start_year >= extract(year FROM current_date) - 1
+                            ORDER BY r2.num_votes DESC, r2.title_id LIMIT 1))
 """
 
 

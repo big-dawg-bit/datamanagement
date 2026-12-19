@@ -579,7 +579,7 @@ Een beginnende redacteur mag alleen scores van recente films aanpassen: films va
 ### Hoe ik toon dat het werkt
 
 - `tests/security.sql`: per rol een statement dat moet lukken en statements die `permission denied` moeten geven (bv. `app_read` leest rechtstreeks uit een tabel, `editor` wijzigt een andere kolom of schrijft zelf een auditrij).
-- `tests/rls.sql`: `junior_editor` wijzigt een film uit 2026 (UPDATE 1) en een film uit 2010 (UPDATE 0), en een rol met GRANT maar zonder policy ziet 0 rijen.
+- `tests/rls.sql`: `junior_editor` wijzigt een recente film (UPDATE 1; de test kiest zelf de meest gestemde film van het lopende of het vorige jaar) en een film uit 2010 (UPDATE 0), en een rol met GRANT maar zonder policy ziet 0 rijen.
 - `tests/privileges.sql`: leest de rechten uit de systeemcatalogus, zodat ook zichtbaar is wat een rol niet heeft.
 
 De uitvoer staat in `results/security/`.

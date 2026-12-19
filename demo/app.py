@@ -420,6 +420,15 @@ def triggers():
 
 # --- 4. Rechten -------------------------------------------------------------
 
+# De recente film voor de demo van junior_user: de film met de meeste
+# stemmen uit het lopende of het vorige jaar. Dezelfde voorwaarde als de
+# policy rating_junior_recent, dus de demo blijft kloppen als het jaar
+# verandert. Een vaste film zou een jaar later niet meer "recent" zijn.
+RECENTE_FILM = """(SELECT r2.title_id
+                             FROM rating r2 JOIN title t2 USING (title_id)
+                             WHERE t2.start_year >= extract(year FROM current_date) - 1
+                             ORDER BY r2.num_votes DESC, r2.title_id LIMIT 1)"""
+
 # Per loginrol: wat mag en wat PostgreSQL weigert. Vaste SQL, geen invoer.
 RECHTEN = {
     "app": [
@@ -445,19 +454,20 @@ RECHTEN = {
             VALUES (86933, 'UPDATE', 'iemand_anders')""", verwacht="fout"),
     ],
     "junior": [
-        Stap("Alle ratings lezen, oud en recent", """
+        Stap("Alle ratings lezen, oud en recent", f"""
             SELECT t.primary_title, t.start_year, r.average_rating, r.num_votes
             FROM rating r JOIN title t USING (title_id)
-            WHERE r.title_id IN (62533, 86933)
+            WHERE r.title_id = 86933
+               OR r.title_id = {RECENTE_FILM}
             ORDER BY t.start_year"""),
-        Stap("Recente film wijzigen (Project Hail Mary, 2026)", """
+        Stap("Recente film wijzigen (meeste stemmen, lopend of vorig jaar)", f"""
             UPDATE rating SET num_votes = num_votes + 1, average_rating = 8.3
-            WHERE title_id = 62533""", verwacht_tekst="UPDATE 1"),
+            WHERE title_id = {RECENTE_FILM}""", verwacht_tekst="UPDATE 1"),
         Stap("Oude film wijzigen (Inception, 2010): de policy verbergt de rij", """
             UPDATE rating SET num_votes = num_votes + 1, average_rating = 8.9
             WHERE title_id = 86933""", verwacht_tekst="UPDATE 0, geen fout"),
-        Stap("Een kolom zonder kolomrecht wijzigen (GRANT, niet RLS)", """
-            UPDATE rating SET title_id = title_id WHERE title_id = 62533""", verwacht="fout"),
+        Stap("Een kolom zonder kolomrecht wijzigen (GRANT, niet RLS)", f"""
+            UPDATE rating SET title_id = title_id WHERE title_id = {RECENTE_FILM}""", verwacht="fout"),
     ],
     "admin": [
         Stap("Een tabel wijzigen", """
