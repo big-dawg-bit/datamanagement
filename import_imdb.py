@@ -15,7 +15,7 @@ Werkwijze (elke stap in een eigen transactie, gelogd naar scherm en import.log):
   8. controles
   9. ANALYZE
 
-Zoektabel (kaart 10): tijdens het laden van title, title_genre en
+Zoektabel: tijdens het laden van title, title_genre en
 title_principal staat hun synchronisatie-trigger uit, anders zou elke
 ingevoegde rij film_search apart opnieuw opbouwen. Het uitzetten gebeurt
 IN de transactie van de stap zelf: mislukt de stap, dan draait de ROLLBACK
@@ -71,7 +71,7 @@ TARGET_TABLES = [
     "profession", "person_profession", "role_category", "title_principal",
 ]
 
-# Zoektabel van kaart 10 (06_search.sql) en de synchronisatie-triggers die
+# Zoektabel (06_search.sql) en de synchronisatie-triggers die
 # bij een INSERT afgaan. De triggers op person en genre gaan alleen af bij
 # een UPDATE van de naam, en de importer doet alleen INSERTs.
 SEARCH_TABLE = "film_search"
@@ -264,7 +264,7 @@ SUBSET_FILMS = """
     ORDER BY tconst, primary_title
 """
 
-# ORDER BY imdb-code: de sequence deelt de id's dan altijd in dezelfde
+# ORDER BY imdb-code: de teller van de identity-kolom deelt de id's dan altijd in dezelfde
 # volgorde uit, zodat een tweede run exact dezelfde title_id's geeft.
 TITLE = """
     INSERT INTO title (imdb_tconst, primary_title, original_title, is_adult,
@@ -452,7 +452,7 @@ def analyze(tabellen):
 
 
 # ---------------------------------------------------------------------------
-# Zoektabel (kaart 10)
+# Zoektabel
 # ---------------------------------------------------------------------------
 
 def zoektabel_bestaat(conn):

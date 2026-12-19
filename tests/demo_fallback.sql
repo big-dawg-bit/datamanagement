@@ -1,5 +1,5 @@
 -- =====================================================================
--- demo_fallback.sql - de demo's van de website als gewone SQL (kaart 11)
+-- demo_fallback.sql - de demo's van de website als gewone SQL
 --
 -- Voor als de site faalt tijdens de verdediging. Zelfde demo's, zelfde
 -- volgorde als demo/app.py. Draait als imdb_owner via tests/psql.py en
@@ -12,7 +12,7 @@
 -- bij row-level security.
 --
 -- Elke demo in een eigen transactie met ROLLBACK: de databank blijft
--- ongewijzigd. (De sequences tellen wel verder, zoals bij de tests.)
+-- ongewijzigd. (De tellers van de identity-kolommen lopen wel door.)
 --
 -- Uitvoeren (alles):      python tests/psql.py -f tests/demo_fallback.sql
 -- Of in psql een stuk kopiëren, van BEGIN tot ROLLBACK.
@@ -24,7 +24,7 @@
 \timing on
 
 -- ---------------------------------------------------------------------
--- 1. Indexen (kaart 6): plan met en zonder indexscans, als editor
+-- 1. Indexen: plan met en zonder indexscans, als editor
 -- ---------------------------------------------------------------------
 \echo '=== 1a. Indexen: Q5 met indexen ==='
 BEGIN;
@@ -56,7 +56,7 @@ ORDER BY t.start_year, t.primary_title;
 ROLLBACK;
 
 -- ---------------------------------------------------------------------
--- 2. Views (kaart 7), als app_read
+-- 2. Views, als app_read
 -- ---------------------------------------------------------------------
 \echo '=== 2. Views: top 10 Horror, een film, een filmografie, en de tabel zelf (geweigerd) ==='
 BEGIN;
@@ -80,7 +80,7 @@ SELECT title_id, primary_title, start_year FROM title WHERE lower(primary_title)
 ROLLBACK;
 
 -- ---------------------------------------------------------------------
--- 3. Triggers (kaart 8)
+-- 3. Triggers
 -- ---------------------------------------------------------------------
 \echo '=== 3a. Triggers: score wijzigen als editor -> rij in rating_audit ==='
 BEGIN;
@@ -108,7 +108,7 @@ UPDATE title SET imdb_tconst = 'tt9999999' WHERE imdb_tconst = 'tt1375666';
 ROLLBACK;
 
 -- ---------------------------------------------------------------------
--- 4. Rechten en row-level security (kaart 9 en 9b)
+-- 4. Rechten en row-level security
 -- ---------------------------------------------------------------------
 \echo '=== 4a. Rechten app_read: view en search_films mogen, tabel en film_search niet ==='
 BEGIN;
@@ -156,7 +156,7 @@ CREATE ROLE indringer;
 ROLLBACK;
 
 -- ---------------------------------------------------------------------
--- 5. Zoeken (kaart 10): film_search tegenover relationeel
+-- 5. Zoeken: film_search tegenover relationeel
 -- ---------------------------------------------------------------------
 \echo '=== 5a. Zoeken via search_films als app_read ==='
 BEGIN;
@@ -183,7 +183,7 @@ SELECT count(*) AS treffers FROM (
 ROLLBACK;
 
 -- ---------------------------------------------------------------------
--- 6. Synchronisatie (kaart 10), als dba
+-- 6. Synchronisatie, als dba
 -- ---------------------------------------------------------------------
 \echo '=== 6. Synchronisatie: naam en titel wijzigen, zoekrij voor en na, zoeken op het nieuwe ==='
 BEGIN;

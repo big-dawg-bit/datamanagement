@@ -1,59 +1,70 @@
-=== S1: elke sequence naast de hoogste id in zijn tabel ===
-SELECT 'genre_id_seq' AS sequence, (SELECT last_value FROM genre_id_seq) AS last_value,
-       (SELECT max(genre_id) FROM genre) AS max_id
-UNION ALL
-SELECT 'person_id_seq', (SELECT last_value FROM person_id_seq),
-       (SELECT max(person_id) FROM person)
-UNION ALL
-SELECT 'profession_id_seq', (SELECT last_value FROM profession_id_seq),
-       (SELECT max(profession_id) FROM profession)
-UNION ALL
-SELECT 'rating_audit_id_seq', (SELECT last_value FROM rating_audit_id_seq),
-       (SELECT max(rating_audit_id) FROM rating_audit)
-UNION ALL
-SELECT 'role_category_id_seq', (SELECT last_value FROM role_category_id_seq),
-       (SELECT max(role_category_id) FROM role_category)
-UNION ALL
-SELECT 'title_id_seq', (SELECT last_value FROM title_id_seq),
-       (SELECT max(title_id) FROM title);
-       sequence       | last_value | max_id  
-----------------------+------------+---------
- genre_id_seq         |         27 |      27
- person_id_seq        |    1811131 | 1811131
- profession_id_seq    |         46 |      46
- rating_audit_id_seq  |          2 |        
- role_category_id_seq |         13 |      13
- title_id_seq         |     511307 |  391307
-(6 rows)
-
-=== S2a: bij welke kolom hoort elke sequence, en de DEFAULT van die kolom ===
-SELECT c.table_name, c.column_name,
-       pg_get_serial_sequence(c.table_name, c.column_name) AS owned_sequence,
-       c.column_default
+=== I1: welke kolommen zijn identity, en welke teller hoort erbij ===
+SELECT c.table_name, c.column_name, c.identity_generation,
+       c.column_default,
+       pg_get_serial_sequence(c.table_name, c.column_name) AS teller
 FROM information_schema.columns c
 WHERE c.table_schema = 'public'
-  AND c.column_default LIKE 'nextval%'
+  AND c.is_identity = 'YES'
 ORDER BY c.table_name;
-  table_name   |   column_name    |       owned_sequence        |              column_default               
----------------+------------------+-----------------------------+-------------------------------------------
- genre         | genre_id         | public.genre_id_seq         | nextval('genre_id_seq'::regclass)
- person        | person_id        | public.person_id_seq        | nextval('person_id_seq'::regclass)
- profession    | profession_id    | public.profession_id_seq    | nextval('profession_id_seq'::regclass)
- rating_audit  | rating_audit_id  | public.rating_audit_id_seq  | nextval('rating_audit_id_seq'::regclass)
- role_category | role_category_id | public.role_category_id_seq | nextval('role_category_id_seq'::regclass)
- title         | title_id         | public.title_id_seq         | nextval('title_id_seq'::regclass)
+  table_name   |   column_name    | identity_generation | column_default |                  teller                   
+---------------+------------------+---------------------+----------------+-------------------------------------------
+ genre         | genre_id         | ALWAYS              |                | public.genre_genre_id_seq
+ person        | person_id        | ALWAYS              |                | public.person_person_id_seq
+ profession    | profession_id    | ALWAYS              |                | public.profession_profession_id_seq
+ rating_audit  | rating_audit_id  | ALWAYS              |                | public.rating_audit_rating_audit_id_seq
+ role_category | role_category_id | ALWAYS              |                | public.role_category_role_category_id_seq
+ title         | title_id         | ALWAYS              |                | public.title_title_id_seq
 (6 rows)
 
-=== S2b: wat OWNED BY doet, op een tijdelijke tabel ===
-CREATE TEMP SEQUENCE demo_id_seq;
-CREATE SEQUENCE
+=== I2: elke teller naast de hoogste id in zijn tabel ===
+SELECT 'genre' AS tabel, (SELECT last_value FROM genre_genre_id_seq) AS last_value,
+       (SELECT max(genre_id) FROM genre) AS max_id
+UNION ALL
+SELECT 'person', (SELECT last_value FROM person_person_id_seq),
+       (SELECT max(person_id) FROM person)
+UNION ALL
+SELECT 'profession', (SELECT last_value FROM profession_profession_id_seq),
+       (SELECT max(profession_id) FROM profession)
+UNION ALL
+SELECT 'rating_audit', (SELECT last_value FROM rating_audit_rating_audit_id_seq),
+       (SELECT max(rating_audit_id) FROM rating_audit)
+UNION ALL
+SELECT 'role_category', (SELECT last_value FROM role_category_role_category_id_seq),
+       (SELECT max(role_category_id) FROM role_category)
+UNION ALL
+SELECT 'title', (SELECT last_value FROM title_title_id_seq),
+       (SELECT max(title_id) FROM title);
+     tabel     | last_value | max_id  
+---------------+------------+---------
+ genre         |         29 |      27
+ person        |    1811132 | 1811131
+ profession    |         47 |      46
+ rating_audit  |          1 |        
+ role_category |         14 |      13
+ title         |     391308 |  391307
+(6 rows)
+
+=== I3: een INSERT met een eigen genre_id wordt geweigerd ===
+BEGIN;
+BEGIN
+INSERT INTO genre (genre_id, name) VALUES (999, 'Testgenre met eigen id');
+psql:tests/sequences.sql:78: ERROR:  cannot insert a non-DEFAULT value into column "genre_id"
+DETAIL:  Column "genre_id" is an identity column defined as GENERATED ALWAYS.
+HINT:  Use OVERRIDING SYSTEM VALUE to override.
+ROLLBACK;
+ROLLBACK
+SELECT count(*) AS genres_met_id_999 FROM genre WHERE genre_id = 999;
+ genres_met_id_999 
+-------------------
+                 0
+(1 row)
+
+=== I4: RESTART IDENTITY en DROP TABLE, op een tijdelijke tabel ===
 CREATE TEMP TABLE demo (
-    demo_id integer PRIMARY KEY DEFAULT nextval('demo_id_seq'),
+    demo_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     naam    text
 );
 CREATE TABLE
-ALTER SEQUENCE demo_id_seq OWNED BY demo.demo_id;
-ALTER SEQUENCE
 INSERT INTO demo (naam) VALUES ('a'), ('b'), ('c') RETURNING demo_id, naam;
  demo_id | naam 
 ---------+------
@@ -72,59 +83,34 @@ INSERT INTO demo (naam) VALUES ('d') RETURNING demo_id, naam;
 (1 row)
 
 INSERT 0 1
-SELECT count(*) AS sequence_bestaat FROM pg_class WHERE relname = 'demo_id_seq';
- sequence_bestaat 
-------------------
-                1
+SELECT count(*) AS teller_bestaat FROM pg_class WHERE relname = 'demo_demo_id_seq';
+ teller_bestaat 
+----------------
+              1
 (1 row)
 
 DROP TABLE demo;
 DROP TABLE
-SELECT count(*) AS sequence_bestaat FROM pg_class WHERE relname = 'demo_id_seq';
- sequence_bestaat 
-------------------
-                0
+SELECT count(*) AS teller_bestaat FROM pg_class WHERE relname = 'demo_demo_id_seq';
+ teller_bestaat 
+----------------
+              0
 (1 row)
 
-=== S3: nextval en currval op een tijdelijke sequence ===
-CREATE TEMP SEQUENCE teller_seq;
-CREATE SEQUENCE
-SELECT currval('teller_seq');
-psql:tests/sequences.sql:105: ERROR:  currval of sequence "teller_seq" is not yet defined in this session
-SELECT nextval('teller_seq');
- nextval 
----------
-       1
-(1 row)
-
-SELECT currval('teller_seq') AS eerste_keer, currval('teller_seq') AS tweede_keer;
- eerste_keer | tweede_keer 
--------------+-------------
-           1 |           1
-(1 row)
-
-SELECT nextval('teller_seq');
- nextval 
----------
-       2
-(1 row)
-
-DROP SEQUENCE teller_seq;
-DROP SEQUENCE
-=== S4: twee INSERTs in genre, allebei teruggedraaid ===
+=== I5: twee INSERTs in genre, allebei teruggedraaid ===
 BEGIN;
 BEGIN
 INSERT INTO genre (name) VALUES ('Testgenre A') RETURNING genre_id, name;
  genre_id |    name     
 ----------+-------------
-       28 | Testgenre A
+       30 | Testgenre A
 (1 row)
 
 INSERT 0 1
-SELECT currval('genre_id_seq');
+SELECT currval(pg_get_serial_sequence('genre', 'genre_id'));
  currval 
 ---------
-      28
+      30
 (1 row)
 
 ROLLBACK;
@@ -134,18 +120,18 @@ BEGIN
 INSERT INTO genre (name) VALUES ('Testgenre B') RETURNING genre_id, name;
  genre_id |    name     
 ----------+-------------
-       29 | Testgenre B
+       31 | Testgenre B
 (1 row)
 
 INSERT 0 1
 ROLLBACK;
 ROLLBACK
-=== S4: resultaat: geen nieuwe rijen, maar de sequence staat 2 verder ===
+=== I5: resultaat: geen nieuwe rijen, maar de teller staat 2 verder ===
 SELECT count(*) AS genres, max(genre_id) AS max_id,
-       (SELECT last_value FROM genre_id_seq) AS last_value
+       (SELECT last_value FROM genre_genre_id_seq) AS last_value
 FROM genre;
  genres | max_id | last_value 
 --------+--------+------------
-     27 |     27 |         29
+     27 |     27 |         31
 (1 row)
 

@@ -1,5 +1,5 @@
 -- =====================================================================
--- 05_security.sql  -  rechten op de objecten (kaart 9, deel 2)
+-- 05_security.sql  -  rechten op de objecten
 --
 -- Voorwaarde: 05_roles.sql heeft gedraaid (als postgres).
 -- Uitvoeren als imdb_owner:  python tests/psql.py -1 -f 05_security.sql
@@ -9,7 +9,7 @@
 -- zijn eigen objecten uitdelen; daar is geen superuser voor nodig.
 --
 -- Least privilege: elke rol krijgt alleen wat hij nodig heeft.
---   app_read  de website: alleen SELECT op de drie views van kaart 7
+--   app_read  de website: alleen SELECT op de drie views uit 03_views.sql
 --   editor    leest alle doeltabellen, wijzigt alleen
 --             rating.average_rating en rating.num_votes
 --   dba       alle rechten op de objecten in deze databank
@@ -127,7 +127,7 @@ TO dba;
 -- GRANT ... ON ALL TABLES geldt alleen voor wat NU bestaat. ALTER DEFAULT
 -- PRIVILEGES zegt: "als imdb_owner (wie dit uitvoert) later een object
 -- maakt, geef dan automatisch deze rechten". Bv. de zoektabel van
--- kaart 10.
+-- 06_search.sql.
 --
 -- Bewust GEEN default voor app_read. ON TABLES geldt voor tabellen EN
 -- views; PostgreSQL maakt daar geen onderscheid. Een default voor

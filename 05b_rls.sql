@@ -1,5 +1,5 @@
 -- =====================================================================
--- 05b_rls.sql  -  row-level security op rating (kaart 9b)
+-- 05b_rls.sql  -  row-level security op rating
 --
 -- Voorwaarde: 05_roles.sql (met junior_editor) en 05_security.sql
 -- hebben gedraaid.

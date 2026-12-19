@@ -1,4 +1,4 @@
-# Kaart 6: metingen indexen
+# Metingen indexen
 
 Databank `imdb` (films vanaf 2000: 391.307 films, 1.811.131 personen, 4.921.435 rijen in title_principal), PostgreSQL 17.12 lokaal op Windows, standaardinstellingen (shared_buffers 128 MB, work_mem 4 MB). Gemeten op 2026-11-30.
 
@@ -42,7 +42,7 @@ De tijd is de **mediaan** van de drie runs (de middelste waarde), afgelezen uit 
 
 Bron: `tests/index_sizes.sql`, ruwe uitvoer in `index_sizes.txt`.
 
-| Index (kaart 6) | Soort | Grootte | Tabel | % van de tabel |
+| Extra index | Soort | Grootte | Tabel | % van de tabel |
 |---|---|---:|---:|---:|
 | idx_title_lower_primary_title | btree | 14 MB | title 34 MB | 41% |
 | idx_title_primary_title_trgm | gin | 21 MB | title 34 MB | 62% |
@@ -58,7 +58,7 @@ Aanmaaktijd (bron: `create_indexes.log`): van 0,2 s (title_genre) tot 2,3 s (tri
 
 ## Kost 2: trager schrijven (10.000 rijen, ROLLBACK)
 
-Bron: `tests/index_insert_cost.sql`, drie keer uitgevoerd, ruwe uitvoer in `insert_cost/run_1.txt` t.e.m. `run_3.txt`. "Zonder" = de indexen van kaart 6 gedropt binnen dezelfde transactie (PK/UNIQUE blijven). Mediaan van drie runs.
+Bron: `tests/index_insert_cost.sql`, drie keer uitgevoerd, ruwe uitvoer in `insert_cost/run_1.txt` t.e.m. `run_3.txt`. "Zonder" = de extra indexen gedropt binnen dezelfde transactie (PK/UNIQUE blijven). Mediaan van drie runs.
 
 - **Insert-node** = de tijd van de stap "Insert on ..." in het plan: rijen in de tabel en in alle indexen schrijven.
 - **Execution Time** = de hele query, inclusief de foreign-keycontroles ("Trigger for constraint ...").
@@ -81,7 +81,7 @@ Wat valt op:
 - **title**: 10.000 titels toevoegen duurt met de twee extra indexen 3,1 keer zo lang (213 tegenover 69 ms) en schrijft 2,8 keer zoveel naar de WAL. We hebben de twee indexen samen gemeten, niet apart. De GIN-index krijgt per titel tientallen ingangen (een per trigram), de B-tree maar een.
 - **title_principal**: het eigenlijke invoegen duurt met de index op person_id 2,1 keer zo lang (36 tegenover 17 ms). Op de hele query is het verschil kleiner (230 tegenover 185 ms, +25%), want de meeste tijd gaat naar de drie foreign-keycontroles (samen 166 tot 221 ms per run). Die staan in beide gevallen aan.
 - **WAL** is het meest stabiele getal: op een paar bytes na hetzelfde in elke run, terwijl de tijden schommelen.
-- **Sequence**: elke titeltest verbruikt 10.000 waarden van `title_id_seq`, ook al wordt de INSERT teruggedraaid. Na de metingen staat `title_id_seq` op 511.307 terwijl `max(title_id)` 391.307 is.
+- **Teller van de sleutel**: elke titeltest verbruikt 10.000 nummers van de teller van `title.title_id`, ook al wordt de INSERT teruggedraaid. Na de metingen stond de teller op 511.307 terwijl `max(title_id)` 391.307 is.
 
 Eerdere poging, niet gebruikt: de eerste versie van het script deed gewoon `VACUUM` na elke test. VACUUM sloeg toen het opkuisen van de indexen over ("index scan bypassed: 416 pages from table (1.23% of total) have 60000 dead item identifiers"), zodat elke run met meer dode indexverwijzingen startte. Het script gebruikt nu `VACUUM (INDEX_CLEANUP ON)` en alle runs hierboven zijn opnieuw gemeten. De oude uitvoer staat nog in de git-geschiedenis (commit 12236de).
 

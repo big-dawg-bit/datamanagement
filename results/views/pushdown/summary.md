@@ -1,4 +1,4 @@
-# Pushdown van een WHERE in een view (kaart 7)
+# Pushdown van een WHERE in een view
 
 Script: `tests/views_pushdown.sql`, 3 runs na `ANALYZE`. De ruwe uitvoer staat in `run_1.txt`, `run_2.txt` en `run_3.txt`. PostgreSQL 17.12, databank `imdb` (391.307 films).
 

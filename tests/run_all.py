@@ -4,7 +4,7 @@ run_all.py - een regressierun over alle tests van het project.
 Voert de bestaande tests uit, in deze volgorde:
   (test_import.py op imdb_test, alleen met --met-import)
   verify_import.sql, triggers.sql, sequences.sql, security.sql, rls.sql,
-  privileges.sql, views.sql, search_sync.sql (kaart 10)
+  privileges.sql, views.sql, search_sync.sql
 en beoordeelt elke test met een regel die zegt wat hij moet bewijzen.
 De SQL-tests zelf blijven ongewijzigd: dit script start ze via
 tests/psql.py (zelfde connectie uit .env) en leest hun uitvoer.
@@ -252,39 +252,37 @@ def test_sequences():
     code, u = draai_sql("sequences.sql")
     c = Controle()
     c.exitcode(code)
-    # Enige verwachte fout: currval voor de eerste nextval.
-    c.precies_deze_fouten(u, ["is not yet defined in this session"])
-    # S1: geen enkele sequence staat achter op de hoogste id in zijn tabel.
-    s1 = tabel(u, "=== S1")
-    achter = [r["sequence"] for r in s1 if r["max_id"] and int(r["last_value"]) < int(r["max_id"])]
-    c.eis(not achter, f"sequence achter op max(id): {achter}")
-    # S2a: elke id-kolom met nextval-default heeft een sequence die OWNED BY die kolom is.
-    s2a = tabel(u, "=== S2a")
-    los = [r["table_name"] for r in s2a
-           if not r["owned_sequence"]
-           or r["owned_sequence"].removeprefix("public.") not in r["column_default"]]
-    c.eis(s2a and not los, f"sequences zonder OWNED BY of met een andere default: {los}")
-    # S2b: TRUNCATE ... RESTART IDENTITY begint terug bij 1; DROP TABLE neemt de sequence mee.
-    s2b = tabellen(sectie(u, "=== S2b"))
-    c.eis([r["demo_id"] for r in s2b[0]] == ["1", "2", "3"], "S2b: eerste ids niet 1, 2, 3")
-    c.eis([r["demo_id"] for r in s2b[1]] == ["1"], "S2b: RESTART IDENTITY begint niet bij 1")
-    c.eis(s2b[2][0]["sequence_bestaat"] == "1" and s2b[3][0]["sequence_bestaat"] == "0",
-          "S2b: sequence verdwijnt niet mee met de tabel")
-    # S3: nextval telt op, currval leest alleen.
-    s3 = tabellen(sectie(u, "=== S3"))
-    c.eis(s3[0][0]["nextval"] == "1" and s3[1][0]["eerste_keer"] == "1"
-          and s3[1][0]["tweede_keer"] == "1" and s3[2][0]["nextval"] == "2",
-          "S3: nextval/currval niet 1, 1, 1, 2")
-    # S4: een teruggedraaide INSERT laat een gat: het tweede nummer is het eerste + 1.
-    s4 = tabellen(sectie(u, "=== S4: twee"))
-    a, currval, b = int(s4[0][0]["genre_id"]), int(s4[1][0]["currval"]), int(s4[2][0]["genre_id"])
-    c.eis(currval == a, "S4: currval is niet het nummer van de INSERT")
-    c.eis(b == a + 1, f"S4: tweede nummer {b}, verwacht {a + 1}")
-    eind = tabel(u, "=== S4: resultaat")[0]
-    genre_max = next(r["max_id"] for r in s1 if r["sequence"] == "genre_id_seq")
+    # Enige verwachte fout: zelf een id meegeven aan een GENERATED ALWAYS-kolom.
+    c.precies_deze_fouten(u, ["cannot insert a non-DEFAULT value into column"])
+    # I1: de zes eigen sleutels zijn identity-kolommen, ALWAYS, met een eigen teller
+    # en zonder DEFAULT (geen nextval meer).
+    i1 = tabel(u, "=== I1")
+    fout = [r["table_name"] for r in i1
+            if r["identity_generation"] != "ALWAYS" or not r["teller"] or r["column_default"]]
+    c.eis(len(i1) == 6 and not fout, f"{len(i1)} identity-kolommen (verwacht 6); niet in orde: {fout}")
+    # I2: geen enkele teller staat achter op de hoogste id in zijn tabel.
+    i2 = tabel(u, "=== I2")
+    achter = [r["tabel"] for r in i2 if r["max_id"] and int(r["last_value"]) < int(r["max_id"])]
+    c.eis(len(i2) == 6 and not achter, f"teller achter op max(id): {achter}")
+    # I3: de geweigerde INSERT heeft niets ingevoegd.
+    c.fout_in_sectie(u, "=== I3", "cannot insert a non-DEFAULT value into column")
+    c.eis(waarde(u, "=== I3", "genres_met_id_999") == "0", "I3: rij met eigen id toch ingevoegd")
+    # I4: TRUNCATE ... RESTART IDENTITY begint terug bij 1; DROP TABLE neemt de teller mee.
+    i4 = tabellen(sectie(u, "=== I4"))
+    c.eis([r["demo_id"] for r in i4[0]] == ["1", "2", "3"], "I4: eerste ids niet 1, 2, 3")
+    c.eis([r["demo_id"] for r in i4[1]] == ["1"], "I4: RESTART IDENTITY begint niet bij 1")
+    c.eis(i4[2][0]["teller_bestaat"] == "1" and i4[3][0]["teller_bestaat"] == "0",
+          "I4: teller verdwijnt niet mee met de tabel")
+    # I5: een teruggedraaide INSERT laat een gat: het tweede nummer is het eerste + 1.
+    i5 = tabellen(sectie(u, "=== I5: twee"))
+    a, currval, b = int(i5[0][0]["genre_id"]), int(i5[1][0]["currval"]), int(i5[2][0]["genre_id"])
+    c.eis(currval == a, "I5: currval is niet het nummer van de INSERT")
+    c.eis(b == a + 1, f"I5: tweede nummer {b}, verwacht {a + 1}")
+    eind = tabel(u, "=== I5: resultaat")[0]
+    genre_max = next(r["max_id"] for r in i2 if r["tabel"] == "genre")
     c.eis(eind["max_id"] == genre_max and int(eind["last_value"]) == b,
-          "S4: rijen niet teruggedraaid of sequence niet verder geteld")
-    return u, f"OWNED BY op {len(s2a)} kolommen; nextval/currval kloppen; teruggedraaide INSERTs lieten gat {a}-{b}", c
+          "I5: rijen niet teruggedraaid of teller niet verder geteld")
+    return u, f"{len(i1)} identity-kolommen (ALWAYS); eigen id geweigerd; RESTART IDENTITY begint bij 1; teruggedraaide INSERTs lieten gat {a}-{b}", c
 
 
 def test_security():
@@ -375,7 +373,7 @@ def test_privileges():
     # PUBLIC heeft nergens een recht.
     c.eis(not [r for r in rechten if r["wie"] == "PUBLIC"], "PUBLIC heeft nog rechten")
     # app_read: alleen verbinden, SELECT op de views en EXECUTE op
-    # search_films (kaart 10); op geen enkele tabel en geen andere functie.
+    # search_films; op geen enkele tabel en geen andere functie.
     app = [r for r in rechten if r["wie"] == "app_read"]
     vreemd = [r["object"] for r in app
               if r["soort"] not in ("database", "schema")

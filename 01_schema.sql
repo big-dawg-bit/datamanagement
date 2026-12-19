@@ -4,16 +4,16 @@
 -- Bevat:
 --   1. staging-tabellen: UNLOGGED, alleen text-kolommen, 1-op-1 met de
 --      IMDb-bestanden (zelfde kolommen, zelfde volgorde)
---   2. de tien doeltabellen met expliciete sequences (OWNED BY),
+--   2. de tien doeltabellen met identity-kolommen als sleutel,
 --      primary keys, foreign keys, NOT NULL, UNIQUE en CHECK
 --
 -- Bewust GEEN extra indexen: alleen de indexen die PostgreSQL zelf
--- aanmaakt voor PRIMARY KEY en UNIQUE. Kaart 6 meet eerst zonder extra
--- indexen (nulmeting) en voegt ze daarna toe in 02_indexes.sql.
+-- aanmaakt voor PRIMARY KEY en UNIQUE. De extra indexen staan in
+-- 02_indexes.sql, zodat er eerst zonder gemeten kan worden (nulmeting).
 --
 -- LET OP: dit script begint met DROP ... IF EXISTS. Opnieuw draaien wist
 -- dus alle tabellen en hun data (door CASCADE ook views die erop steunen).
--- Daarna moeten de import en 02 t.e.m. 06 opnieuw.
+-- Daarna moeten de import en 02 t.e.m. 07 opnieuw.
 --
 -- Uitvoeren: python import_imdb.py --init   of   psql -1 -f 01_schema.sql
 -- =====================================================================
@@ -22,7 +22,7 @@
 -- ---------------------------------------------------------------------
 -- 0. Opruimen (maakt het script herhaalbaar)
 -- ---------------------------------------------------------------------
--- De sequences verdwijnen automatisch mee met hun tabel door OWNED BY.
+-- De teller van een identity-kolom verdwijnt automatisch mee met de tabel.
 -- film_search (06_search.sql) staat erbij: CASCADE op title zou alleen
 -- haar foreign key weghalen en de tabel met oude data laten staan.
 DROP TABLE IF EXISTS film_search, title_principal, role_category, person_profession,
@@ -103,14 +103,17 @@ CREATE UNLOGGED TABLE stg_principals_subset (LIKE stg_title_principals);
 -- =====================================================================
 -- 2. DOELTABELLEN
 -- =====================================================================
--- Elke tabel met een eigen sleutel krijgt een expliciete sequence:
---   1. CREATE SEQUENCE
---   2. kolom met DEFAULT nextval('...')
---   3. ALTER SEQUENCE ... OWNED BY tabel.kolom
--- Dat is precies wat SERIAL achter de schermen doet, maar zo is de
--- sequence zichtbaar. OWNED BY zorgt ervoor dat:
---   - de sequence mee verdwijnt als de tabel of kolom verdwijnt;
---   - TRUNCATE ... RESTART IDENTITY de sequence terug op 1 zet.
+-- Elke tabel met een eigen sleutel krijgt een identity-kolom:
+--   kolom integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY
+-- PostgreSQL deelt de nummers zelf uit (1, 2, 3, ...) uit een teller die
+-- bij de kolom hoort. Dat is de standaard-SQL-manier voor een gewone
+-- oplopende sleutel.
+--   - ALWAYS: een INSERT die zelf een id meegeeft, wordt geweigerd. Zo kan
+--     niemand per ongeluk een nummer kiezen dat de teller later opnieuw
+--     uitdeelt. (BY DEFAULT zou een eigen id wel toelaten.)
+--   - de teller verdwijnt mee als de tabel of kolom verdwijnt;
+--   - TRUNCATE ... RESTART IDENTITY zet de teller terug op 1 (zo doet de
+--     importer het).
 --
 -- De IMDb-codes (tt..., nm...) bewaren we als imdb_tconst/imdb_nconst met
 -- een UNIQUE-constraint: zo kan elke IMDb-code maar een keer voorkomen.
@@ -119,10 +122,8 @@ CREATE UNLOGGED TABLE stg_principals_subset (LIKE stg_title_principals);
 -- ---------------------------------------------------------------------
 -- title: een film
 -- ---------------------------------------------------------------------
-CREATE SEQUENCE title_id_seq;
-
 CREATE TABLE title (
-    title_id        integer  PRIMARY KEY DEFAULT nextval('title_id_seq'),
+    title_id        integer  GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     imdb_tconst     text     NOT NULL UNIQUE,
     primary_title   text     NOT NULL,
     original_title  text     NOT NULL,
@@ -131,14 +132,12 @@ CREATE TABLE title (
     runtime_minutes integer  CHECK (runtime_minutes > 0)   -- NULL = onbekend
 );
 
-ALTER SEQUENCE title_id_seq OWNED BY title.title_id;
-
 
 -- ---------------------------------------------------------------------
 -- rating: IMDb-score van een film (0 of 1 per film)
 -- ---------------------------------------------------------------------
 -- 1-op-1 met title: de primary key is tegelijk de foreign key, dus geen
--- eigen sequence nodig.
+-- eigen teller nodig.
 CREATE TABLE rating (
     title_id       integer      PRIMARY KEY REFERENCES title (title_id),
     average_rating numeric(3,1) NOT NULL CHECK (average_rating BETWEEN 1 AND 10),
@@ -149,35 +148,28 @@ CREATE TABLE rating (
 -- ---------------------------------------------------------------------
 -- rating_audit: logboek van wijzigingen aan rating
 -- ---------------------------------------------------------------------
--- Blijft voorlopig leeg; een trigger vult deze tabel in kaart 8.
-CREATE SEQUENCE rating_audit_id_seq;
-
+-- Blijft leeg na een import; de trigger trg_rating_audit (04_triggers.sql)
+-- vult deze tabel.
 CREATE TABLE rating_audit (
-    rating_audit_id    bigint       PRIMARY KEY DEFAULT nextval('rating_audit_id_seq'),
+    rating_audit_id    bigint       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     title_id           integer      NOT NULL REFERENCES title (title_id),
     operation          text         NOT NULL CHECK (operation IN ('INSERT', 'UPDATE', 'DELETE')),
     old_average_rating numeric(3,1),          -- NULL bij INSERT
     new_average_rating numeric(3,1),          -- NULL bij DELETE
     old_num_votes      integer,
     new_num_votes      integer,
-    changed_by         text         NOT NULL DEFAULT session_user,  -- ingelogde gebruiker (kaart 9)
+    changed_by         text         NOT NULL DEFAULT session_user,  -- ingelogde gebruiker
     changed_at         timestamptz  NOT NULL DEFAULT now()
 );
-
-ALTER SEQUENCE rating_audit_id_seq OWNED BY rating_audit.rating_audit_id;
 
 
 -- ---------------------------------------------------------------------
 -- genre + title_genre (veel-op-veel: een film heeft meerdere genres)
 -- ---------------------------------------------------------------------
-CREATE SEQUENCE genre_id_seq;
-
 CREATE TABLE genre (
-    genre_id integer PRIMARY KEY DEFAULT nextval('genre_id_seq'),
+    genre_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name     text    NOT NULL UNIQUE
 );
-
-ALTER SEQUENCE genre_id_seq OWNED BY genre.genre_id;
 
 CREATE TABLE title_genre (
     title_id integer NOT NULL REFERENCES title (title_id),
@@ -189,31 +181,23 @@ CREATE TABLE title_genre (
 -- ---------------------------------------------------------------------
 -- person: iemand die in minstens een van onze films meewerkt
 -- ---------------------------------------------------------------------
-CREATE SEQUENCE person_id_seq;
-
 CREATE TABLE person (
-    person_id    integer  PRIMARY KEY DEFAULT nextval('person_id_seq'),
+    person_id    integer  GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     imdb_nconst  text     NOT NULL UNIQUE,
     primary_name text     NOT NULL,
     birth_year   smallint,                    -- NULL = onbekend
     death_year   smallint                     -- NULL = onbekend of nog in leven
 );
 
-ALTER SEQUENCE person_id_seq OWNED BY person.person_id;
-
 
 -- ---------------------------------------------------------------------
 -- profession + person_profession: wat iemand IN HET ALGEMEEN doet
 -- (veel-op-veel: iemand kan acteur en regisseur zijn)
 -- ---------------------------------------------------------------------
-CREATE SEQUENCE profession_id_seq;
-
 CREATE TABLE profession (
-    profession_id integer PRIMARY KEY DEFAULT nextval('profession_id_seq'),
+    profession_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name          text    NOT NULL UNIQUE
 );
-
-ALTER SEQUENCE profession_id_seq OWNED BY profession.profession_id;
 
 CREATE TABLE person_profession (
     person_id     integer NOT NULL REFERENCES person (person_id),
@@ -226,14 +210,10 @@ CREATE TABLE person_profession (
 -- role_category: de rol van iemand IN EEN BEPAALDE FILM
 -- (actor, director, writer, ...)
 -- ---------------------------------------------------------------------
-CREATE SEQUENCE role_category_id_seq;
-
 CREATE TABLE role_category (
-    role_category_id integer PRIMARY KEY DEFAULT nextval('role_category_id_seq'),
+    role_category_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name             text    NOT NULL UNIQUE
 );
-
-ALTER SEQUENCE role_category_id_seq OWNED BY role_category.role_category_id;
 
 
 -- ---------------------------------------------------------------------

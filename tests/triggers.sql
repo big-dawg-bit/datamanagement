@@ -7,8 +7,8 @@
 --
 -- De data blijft zoals ze was: alles gebeurt in een transactie die op
 -- het einde met ROLLBACK wordt teruggedraaid. Enige blijvend spoor: de
--- sequence rating_audit_id_seq is verder geteld (een ROLLBACK zet een
--- sequence niet terug, zie tests/sequences.sql).
+-- teller van rating_audit.rating_audit_id is verder geteld (een ROLLBACK
+-- zet een teller niet terug, zie tests/sequences.sql).
 --
 -- Testfilm: Inception, title_id 86933, imdb_tconst tt1375666,
 -- score 8.8 met 2.893.787 stemmen (export van 2026-11-29).

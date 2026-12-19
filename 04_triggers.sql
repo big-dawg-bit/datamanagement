@@ -86,7 +86,7 @@ EXECUTE FUNCTION fn_rating_votes_guard();
 -- geeft NULL, niet true). Onze kolommen zijn NOT NULL, maar zo blijft
 -- het juist als dat ooit verandert.
 --
--- SECURITY DEFINER (kaart 9): de functie draait met de rechten van haar
+-- SECURITY DEFINER: de functie draait met de rechten van haar
 -- eigenaar (imdb_owner), niet met die van wie de UPDATE doet. Zo kan de
 -- rol editor een score aanpassen en komt de auditrij er toch, terwijl
 -- editor zelf GEEN INSERT-recht op rating_audit heeft. Hij kan de log

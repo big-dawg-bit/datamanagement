@@ -1,140 +1,136 @@
 -- =====================================================================
--- sequences.sql - demonstratie van de sequences uit 01_schema.sql
+-- sequences.sql - demonstratie van de identity-kolommen uit 01_schema.sql
 --
---   S1  welke sequences er zijn, en hoe ver ze staan t.o.v. max(id)
---   S2  OWNED BY: elke sequence hoort bij een kolom
---   S3  nextval en currval
---   S4  een teruggedraaide INSERT laat een gat in de nummering
+-- Elke eigen sleutel is GENERATED ALWAYS AS IDENTITY. PostgreSQL houdt
+-- per identity-kolom een teller bij (intern een sequence die bij de
+-- kolom hoort).
 --
--- Effect op de echte data: geen enkele rij verandert. S4 verbruikt wel
--- twee nummers van genre_id_seq (precies wat we willen tonen). S2 en S3
--- werken met tijdelijke (TEMP) objecten die verdwijnen aan het einde van
--- de sessie.
+--   I1  welke kolommen identity zijn
+--   I2  hoe ver elke teller staat t.o.v. max(id)
+--   I3  ALWAYS: zelf een id meegeven wordt geweigerd
+--   I4  TRUNCATE ... RESTART IDENTITY en DROP TABLE, op een tijdelijke tabel
+--   I5  een teruggedraaide INSERT laat een gat in de nummering
 --
--- De verwachte waarden in de commentaren gelden voor de eerste run na
--- kaart 8. Elke volgende run telt genre_id_seq 2 verder.
+-- Effect op de echte data: geen enkele rij verandert. I5 verbruikt wel
+-- twee nummers van de teller van genre.genre_id (precies wat we willen
+-- tonen). I4 werkt met een tijdelijke (TEMP) tabel die verdwijnt aan het
+-- einde van de sessie.
 --
 -- Uitvoeren:
 --   python tests/psql.py -f tests/sequences.sql > results/triggers/sequences_output.txt 2>&1
 -- =====================================================================
 
--- S3 toont bewust een fout (currval voor nextval).
+-- I3 toont bewust een fout (zelf een id meegeven).
 \set ON_ERROR_STOP off
 \set ECHO queries
 
 -- ---------------------------------------------------------------------
--- S1. De sequences en hoe ver ze staan
+-- I1. De identity-kolommen
 -- ---------------------------------------------------------------------
 
-\echo '=== S1: elke sequence naast de hoogste id in zijn tabel ==='
--- Verwacht: genre, person, profession en role_category: last_value = max_id.
--- title_id_seq 511307 tegenover max 391307: 120.000 nummers verbruikt door
--- de teruggedraaide insert-tests van kaart 6.
--- rating_audit_id_seq 2 tegenover max NULL (lege tabel): verbruikt door de
--- teruggedraaide audittest van tests/triggers.sql.
-SELECT 'genre_id_seq' AS sequence, (SELECT last_value FROM genre_id_seq) AS last_value,
+\echo '=== I1: welke kolommen zijn identity, en welke teller hoort erbij ==='
+-- Verwacht: 6 rijen, allemaal ALWAYS, zonder column_default (de waarde
+-- komt van de identity, niet van een DEFAULT). pg_get_serial_sequence
+-- geeft de teller die bij de kolom hoort: public.<tabel>_<kolom>_seq.
+SELECT c.table_name, c.column_name, c.identity_generation,
+       c.column_default,
+       pg_get_serial_sequence(c.table_name, c.column_name) AS teller
+FROM information_schema.columns c
+WHERE c.table_schema = 'public'
+  AND c.is_identity = 'YES'
+ORDER BY c.table_name;
+
+-- ---------------------------------------------------------------------
+-- I2. Hoe ver staat elke teller
+-- ---------------------------------------------------------------------
+
+\echo '=== I2: elke teller naast de hoogste id in zijn tabel ==='
+-- last_value mag nooit kleiner zijn dan max_id, anders deelt de teller
+-- een nummer uit dat al bestaat. Hoger mag: een teruggedraaide INSERT
+-- verbruikt een nummer (zie I5). rating_audit is leeg, dus max_id is NULL.
+SELECT 'genre' AS tabel, (SELECT last_value FROM genre_genre_id_seq) AS last_value,
        (SELECT max(genre_id) FROM genre) AS max_id
 UNION ALL
-SELECT 'person_id_seq', (SELECT last_value FROM person_id_seq),
+SELECT 'person', (SELECT last_value FROM person_person_id_seq),
        (SELECT max(person_id) FROM person)
 UNION ALL
-SELECT 'profession_id_seq', (SELECT last_value FROM profession_id_seq),
+SELECT 'profession', (SELECT last_value FROM profession_profession_id_seq),
        (SELECT max(profession_id) FROM profession)
 UNION ALL
-SELECT 'rating_audit_id_seq', (SELECT last_value FROM rating_audit_id_seq),
+SELECT 'rating_audit', (SELECT last_value FROM rating_audit_rating_audit_id_seq),
        (SELECT max(rating_audit_id) FROM rating_audit)
 UNION ALL
-SELECT 'role_category_id_seq', (SELECT last_value FROM role_category_id_seq),
+SELECT 'role_category', (SELECT last_value FROM role_category_role_category_id_seq),
        (SELECT max(role_category_id) FROM role_category)
 UNION ALL
-SELECT 'title_id_seq', (SELECT last_value FROM title_id_seq),
+SELECT 'title', (SELECT last_value FROM title_title_id_seq),
        (SELECT max(title_id) FROM title);
 
 -- ---------------------------------------------------------------------
--- S2. OWNED BY: de sequence hoort bij een kolom
+-- I3. GENERATED ALWAYS: zelf een id kiezen mag niet
 -- ---------------------------------------------------------------------
 
-\echo '=== S2a: bij welke kolom hoort elke sequence, en de DEFAULT van die kolom ==='
--- pg_get_serial_sequence(tabel, kolom) geeft de sequence die OWNED BY die
--- kolom is. Hij werkt dus alleen dankzij ALTER SEQUENCE ... OWNED BY.
--- Verwacht: 6 rijen, telkens public.<tabel>_<kolom>_seq en een default
--- nextval('<naam>'::regclass).
-SELECT c.table_name, c.column_name,
-       pg_get_serial_sequence(c.table_name, c.column_name) AS owned_sequence,
-       c.column_default
-FROM information_schema.columns c
-WHERE c.table_schema = 'public'
-  AND c.column_default LIKE 'nextval%'
-ORDER BY c.table_name;
+\echo '=== I3: een INSERT met een eigen genre_id wordt geweigerd ==='
+-- Verwacht: ERROR:  cannot insert a non-DEFAULT value into column "genre_id"
+-- Zo kan niemand een nummer kiezen dat de teller later opnieuw uitdeelt.
+-- (Met GENERATED BY DEFAULT zou deze INSERT wel lukken.)
+BEGIN;
+INSERT INTO genre (genre_id, name) VALUES (999, 'Testgenre met eigen id');
+ROLLBACK;
 
-\echo '=== S2b: wat OWNED BY doet, op een tijdelijke tabel ==='
--- Zelfde drie stappen als in 01_schema.sql, maar TEMP: dit verdwijnt
+-- Verwacht: 0. Er is niets ingevoegd.
+SELECT count(*) AS genres_met_id_999 FROM genre WHERE genre_id = 999;
+
+-- ---------------------------------------------------------------------
+-- I4. De teller hoort bij de kolom
+-- ---------------------------------------------------------------------
+
+\echo '=== I4: RESTART IDENTITY en DROP TABLE, op een tijdelijke tabel ==='
+-- Zelfde soort kolom als in 01_schema.sql, maar TEMP: dit verdwijnt
 -- vanzelf en raakt de echte tabellen niet.
-CREATE TEMP SEQUENCE demo_id_seq;
 CREATE TEMP TABLE demo (
-    demo_id integer PRIMARY KEY DEFAULT nextval('demo_id_seq'),
+    demo_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     naam    text
 );
-ALTER SEQUENCE demo_id_seq OWNED BY demo.demo_id;
 
 -- Verwacht: id 1, 2, 3.
 INSERT INTO demo (naam) VALUES ('a'), ('b'), ('c') RETURNING demo_id, naam;
 
--- Gevolg 1 van OWNED BY: TRUNCATE ... RESTART IDENTITY zet de sequence
--- terug op het begin (zo doet de importer het ook).
+-- TRUNCATE ... RESTART IDENTITY zet de teller terug op het begin (zo
+-- doet de importer het ook).
 -- Verwacht: de volgende rij krijgt weer id 1.
 TRUNCATE demo RESTART IDENTITY;
 INSERT INTO demo (naam) VALUES ('d') RETURNING demo_id, naam;
 
--- Gevolg 2 van OWNED BY: de sequence verdwijnt mee met de tabel.
+-- De teller verdwijnt mee met de tabel.
 -- Verwacht: 1 voor de DROP, 0 erna.
-SELECT count(*) AS sequence_bestaat FROM pg_class WHERE relname = 'demo_id_seq';
+SELECT count(*) AS teller_bestaat FROM pg_class WHERE relname = 'demo_demo_id_seq';
 DROP TABLE demo;
-SELECT count(*) AS sequence_bestaat FROM pg_class WHERE relname = 'demo_id_seq';
+SELECT count(*) AS teller_bestaat FROM pg_class WHERE relname = 'demo_demo_id_seq';
 
 -- ---------------------------------------------------------------------
--- S3. nextval en currval
+-- I5. Een teruggedraaide INSERT laat een gat
 -- ---------------------------------------------------------------------
 
-\echo '=== S3: nextval en currval op een tijdelijke sequence ==='
-CREATE TEMP SEQUENCE teller_seq;
-
--- currval = de laatste waarde die DEZE SESSIE met nextval kreeg. Zolang
--- deze sessie nog geen nextval deed, bestaat die niet.
--- Verwacht: ERROR:  currval of sequence "teller_seq" is not yet defined in this session
-SELECT currval('teller_seq');
-
--- nextval telt op en geeft het nieuwe nummer. currval verandert niets.
--- Verwacht: 1, dan 1 en 1 (currval leest alleen), dan 2.
-SELECT nextval('teller_seq');
-SELECT currval('teller_seq') AS eerste_keer, currval('teller_seq') AS tweede_keer;
-SELECT nextval('teller_seq');
-
--- currval is per sessie: zelfs als een andere gebruiker intussen nextval
--- doet, blijft currval in deze sessie 2. Daarom is currval veilig om
--- "de id die ik net kreeg" op te vragen.
-DROP SEQUENCE teller_seq;
-
--- ---------------------------------------------------------------------
--- S4. Een teruggedraaide INSERT laat een gat
--- ---------------------------------------------------------------------
-
-\echo '=== S4: twee INSERTs in genre, allebei teruggedraaid ==='
--- Verwacht: genre_id 28. currval geeft hetzelfde: 28.
+\echo '=== I5: twee INSERTs in genre, allebei teruggedraaid ==='
+-- currval = het laatste nummer dat DEZE SESSIE van de teller kreeg.
+-- Verwacht: currval is de genre_id van de INSERT.
 BEGIN;
 INSERT INTO genre (name) VALUES ('Testgenre A') RETURNING genre_id, name;
-SELECT currval('genre_id_seq');
+SELECT currval(pg_get_serial_sequence('genre', 'genre_id'));
 ROLLBACK;
 
--- Verwacht: genre_id 29, niet 28. De ROLLBACK heeft de rij verwijderd,
--- maar niet het nummer teruggegeven.
+-- Verwacht: een genre_id die 1 hoger is. De ROLLBACK heeft de rij
+-- verwijderd, maar niet het nummer teruggegeven: twee transacties
+-- tegelijk mogen nooit hetzelfde nummer krijgen, dus een teller draait
+-- niet mee terug.
 BEGIN;
 INSERT INTO genre (name) VALUES ('Testgenre B') RETURNING genre_id, name;
 ROLLBACK;
 
-\echo '=== S4: resultaat: geen nieuwe rijen, maar de sequence staat 2 verder ==='
--- Verwacht: 27 genres, max_id 27, last_value 29. De nummers 28 en 29
--- zijn voorgoed weg: de volgende echte genre krijgt 30.
+\echo '=== I5: resultaat: geen nieuwe rijen, maar de teller staat 2 verder ==='
+-- Verwacht: evenveel genres en dezelfde max_id als in I2; last_value is
+-- het nummer van Testgenre B. Die twee nummers zijn voorgoed weg.
 SELECT count(*) AS genres, max(genre_id) AS max_id,
-       (SELECT last_value FROM genre_id_seq) AS last_value
+       (SELECT last_value FROM genre_genre_id_seq) AS last_value
 FROM genre;

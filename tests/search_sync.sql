@@ -1,5 +1,5 @@
 -- =====================================================================
--- search_sync.sql - test van de synchronisatie van film_search (kaart 10)
+-- search_sync.sql - test van de synchronisatie van film_search
 --
 -- Per soort wijziging: film_search VOOR en NA, en of de zoekfunctie de
 -- nieuwe toestand vindt. Daarna de rechten: een wijziging door dba wordt
@@ -14,7 +14,7 @@
 -- (person_id 111926). Testgenre: Game-Show (7 films).
 --
 -- Alles in een transactie met ROLLBACK op het einde: de data blijft zoals
--- ze was. Blijvend spoor: person_id_seq telt 1 verder (de testpersoon).
+-- ze was. Blijvend spoor: de teller van person.person_id loopt 1 door (de testpersoon).
 --
 -- Uitvoeren:
 --   python tests/psql.py -f tests/search_sync.sql > results/search/search_sync_output.txt 2>&1

@@ -29,7 +29,7 @@ ROLLBACK;
 ROLLBACK
 VACUUM (INDEX_CLEANUP ON) title;
 VACUUM
-=== title ZONDER indexen van kaart 6 ===
+=== title ZONDER de extra indexen ===
 BEGIN;
 BEGIN
 DROP INDEX idx_title_lower_primary_title, idx_title_primary_title_trgm;
@@ -95,7 +95,7 @@ ROLLBACK;
 ROLLBACK
 VACUUM (INDEX_CLEANUP ON) title_principal;
 VACUUM
-=== title_principal ZONDER index van kaart 6 ===
+=== title_principal ZONDER de extra index ===
 BEGIN;
 BEGIN
 DROP INDEX idx_title_principal_person_id;

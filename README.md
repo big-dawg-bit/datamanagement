@@ -1,6 +1,6 @@
 # IMDb-filmdatabank
 
-Een filmcatalogus in PostgreSQL, gebouwd op de [IMDb Non-Commercial Datasets](https://datasets.imdbws.com/) (alleen films). De ruwe IMDb-bestanden worden ongewijzigd in staging-tabellen geladen en daarna genormaliseerd naar een relationeel model. Daarbovenop: indexen, views, triggers en sequences, rollen en rechten met row-level security, een platte zoektabel die met triggers gesynchroniseerd blijft, een regressietest en een kleine demowebsite.
+Een filmcatalogus in PostgreSQL, gebouwd op de [IMDb Non-Commercial Datasets](https://datasets.imdbws.com/) (alleen films). De ruwe IMDb-bestanden worden ongewijzigd in staging-tabellen geladen en daarna genormaliseerd naar een relationeel model. Daarbovenop: indexen, views, triggers, rollen en rechten met row-level security, een platte zoektabel die met triggers gesynchroniseerd blijft, een regressietest en een kleine demowebsite.
 
 Schoolproject voor het vak Data Management (EhB).
 
@@ -8,7 +8,7 @@ Schoolproject voor het vak Data Management (EhB).
 
 | Pad | Wat |
 |---|---|
-| `01_schema.sql` | staging-tabellen (UNLOGGED, alleen tekst) en de tien doeltabellen met eigen sequences, primary keys, foreign keys en constraints |
+| `01_schema.sql` | staging-tabellen (UNLOGGED, alleen tekst) en de tien doeltabellen met identity-kolommen als sleutel, primary keys, foreign keys en constraints |
 | `import_imdb.py` | de importer: laadt de IMDb-bestanden met COPY in staging, kiest de films vanaf een startjaar en normaliseert ze naar de doeltabellen |
 | `02_indexes.sql` | extra indexen (B-tree op `lower(...)`, trigram-GIN op titels, indexen op foreign keys) |
 | `03_views.sql` | drie views: top films per genre, filmografie, filmdetail |
@@ -17,6 +17,8 @@ Schoolproject voor het vak Data Management (EhB).
 | `05_security.sql` | alle GRANTs en REVOKEs |
 | `05b_rls.sql` | row-level security op `rating` |
 | `06_search.sql` | zoektabel `film_search` met tsvector en GIN-index, de functies `refresh_film_search`, `rebuild_film_search` en `search_films`, en de synchronisatie-triggers |
+| `07_comments.sql` | beschrijving van elke tabel en kolom in de databank zelf (`COMMENT ON`) |
+| `docs/` | `werkstuk.md` (het verslag), `data_dictionary.md` (gemaakt uit de systeemcatalogus met `tests/data_dictionary.sql`) en `ddl_export.sql` (de structuur zonder data, gemaakt met `tests/ddl_export.py`) |
 | `tests/` | testscripts, meetscripts en `run_all.py` (de regressierun); `tests/psql.py` start psql met de connectie uit `.env`; `tests/fixtures/` is een mini-dataset voor de importertest |
 | `results/` | bewaarde uitvoer van tests en metingen, per onderwerp (`indexes/`, `views/`, `triggers/`, `security/`, `search/`), de logs van de import, en `benchmark/` met de eindmeting |
 | `demo/` | demowebsite in Flask: per databankconcept een pagina die de SQL, de rol, het resultaat en de tijd toont |
@@ -72,9 +74,22 @@ Op een lege databank, vanuit de projectmap:
    python tests/psql.py -1 -f 05_security.sql
    python tests/psql.py -1 -f 05b_rls.sql
    python tests/psql.py -1 -f 06_search.sql
+   python tests/psql.py -1 -f 07_comments.sql
    ```
 
-`01_schema.sql` dropt alle tabellen (ook `film_search`). Draai na een nieuwe `--init` daarom 02 tot en met 06 opnieuw. Bestaat `film_search` al, dan vult de importer ze op het einde zelf opnieuw.
+`01_schema.sql` dropt alle tabellen (ook `film_search`). Draai na een nieuwe `--init` daarom 02 tot en met 07 opnieuw. Bestaat `film_search` al, dan vult de importer ze op het einde zelf opnieuw.
+
+De data dictionary opnieuw maken (na een wijziging aan het schema of aan `07_comments.sql`):
+
+```
+python tests/psql.py -f tests/data_dictionary.sql -o docs/data_dictionary.md
+```
+
+De export van de structuur opnieuw maken (`pg_dump --schema-only`):
+
+```
+python tests/ddl_export.py
+```
 
 ## Tests
 
@@ -84,7 +99,7 @@ Alle tests in een keer, met PASS of FAIL per test en exitcode 1 als er iets faal
 python tests/run_all.py
 ```
 
-Dat draait de controle van de import, de triggers, de sequences, de rechten, de row-level security, de rechten uit de catalogus, de views en de synchronisatie van de zoektabel. Wat data wijzigt, gebeurt in een transactie met ROLLBACK, en het script controleert op het einde dat de data ongewijzigd is. Alleen de sequences tellen verder.
+Dat draait de controle van de import, de triggers, de identity-kolommen, de rechten, de row-level security, de rechten uit de catalogus, de views en de synchronisatie van de zoektabel. Wat data wijzigt, gebeurt in een transactie met ROLLBACK, en het script controleert op het einde dat de data ongewijzigd is. Alleen de tellers van de identity-kolommen lopen door.
 
 ```
 python tests/run_all.py --met-import

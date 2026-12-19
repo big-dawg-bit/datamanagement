@@ -1,4 +1,4 @@
-# Meting kaart 10: zoeken via de relationele tabellen vs via film_search
+# Meting: zoeken via de relationele tabellen vs via film_search
 
 Script: `tests/search_plans.sql`, 3 keer gedraaid op `imdb` (391.307 films) op 2026-12-13, na `ANALYZE`. Ruwe uitvoer met de volledige plannen (`EXPLAIN (ANALYZE, BUFFERS)`): `run_1.txt`, `run_2.txt`, `run_3.txt`. Hieronder de Execution Time per run en de mediaan.
 
@@ -16,7 +16,7 @@ Treffers (in elke run gelijk): relationeel 536 films, film_search 534 films. Het
 Waarom Q1 traag is (zie het plan in `run_1.txt`):
 
 - `Parallel Seq Scan on person` met `Filter: (primary_name ~~* '%washington%')`: alle 1,8 miljoen personen worden gelezen. Een `ILIKE '%...%'` met een `%` vooraan kan de B-tree op `lower(primary_name)` niet gebruiken, en voor namen is er geen trigramindex.
-- `Parallel Seq Scan on title` voor het titeldeel: er is een trigramindex op `primary_title` (kaart 6), maar door `OR original_title ILIKE ...` (zonder index) leest PostgreSQL toch de hele tabel.
+- `Parallel Seq Scan on title` voor het titeldeel: er is een trigramindex op `primary_title` (`02_indexes.sql`), maar door `OR original_title ILIKE ...` (zonder index) leest PostgreSQL toch de hele tabel.
 - Daarna joins naar `title_principal`, `role_category` en `title`, en `Unique` om dubbels weg te halen.
 
 Waarom Q2 snel is: `Bitmap Index Scan on idx_film_search_document`. De GIN-index geeft meteen de lijst van rijen met het woord "washington"; PostgreSQL leest alleen die 534 rijen.
@@ -60,4 +60,4 @@ Gemeten na de runs (uitvoer onderaan `run_3.txt`):
 | idx_film_search_document (GIN) | 57 MB |
 | film_search_pkey | 13 MB |
 
-Ter vergelijking: de tien doeltabellen samen zijn 834 MB (kaart 5). De zoektabel is dus ongeveer een vijfde van dat volume extra (177 / 834), plus haar indexen.
+Ter vergelijking: de tien doeltabellen samen zijn 834 MB (`results/tabelgroottes_minyear2000.txt`). De zoektabel is dus ongeveer een vijfde van dat volume extra (177 / 834), plus haar indexen.

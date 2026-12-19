@@ -4,7 +4,7 @@
 --
 -- Een view is een opgeslagen query: er zit geen data in. Elke keer dat
 -- iemand SELECT doet op een view, voert PostgreSQL de query eronder uit
--- op de tabellen van dat moment. De applicatie (Laravel, kaart 11) leest
+-- op de tabellen van dat moment. De applicatie (de demowebsite in Flask) leest
 -- alleen uit deze views en hoeft de joins dus niet te kennen.
 --
 -- Bevat:
@@ -13,7 +13,7 @@
 --   3. v_film_detail          een rij per film met alles voor de detailpagina
 --
 -- CREATE OR REPLACE VIEW: het script kan opnieuw draaien zonder DROP, en
--- de rechten (GRANT, kaart 9) op de view blijven behouden. Beperking:
+-- de rechten (GRANT, 05_security.sql) op de view blijven behouden. Beperking:
 -- OR REPLACE mag alleen kolommen achteraan toevoegen, niet hernoemen,
 -- verwijderen of van type veranderen. Dan eerst DROP VIEW (en daarna
 -- 05_security.sql opnieuw, want met de view verdwijnen ook de rechten).

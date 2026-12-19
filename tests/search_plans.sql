@@ -1,5 +1,5 @@
 -- =====================================================================
--- search_plans.sql - meting kaart 10: zoeken relationeel vs film_search,
+-- search_plans.sql - meting: zoeken relationeel vs film_search,
 -- en de kost van de synchronisatie bij het wijzigen van een naam
 --
 -- Zoekterm: washington (zit in titels en in namen, bv. Denzel Washington).

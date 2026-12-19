@@ -1,5 +1,5 @@
 -- =====================================================================
--- queries_indexes.sql - de vijf testqueries van kaart 6
+-- queries_indexes.sql - de vijf testqueries voor de indexen
 --
 -- Elke query staat in EXPLAIN (ANALYZE, BUFFERS):
 --   ANALYZE  = de query wordt echt uitgevoerd en PostgreSQL meet de tijd

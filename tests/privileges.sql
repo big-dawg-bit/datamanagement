@@ -12,7 +12,7 @@
 --
 -- De eigenaar (imdb_owner) laten we weg: die heeft altijd alles.
 --
--- Row-level security (kaart 9b) staat NIET in een ACL: een ACL zegt
+-- Row-level security staat NIET in een ACL: een ACL zegt
 -- alleen welke tabel of kolom, niet welke rijen. De policies staan in
 -- pg_policies; die toont tests/rls.sql.
 --
@@ -42,7 +42,7 @@ WITH acl AS (
     FROM pg_proc p
     WHERE p.pronamespace = 'public'::regnamespace
       AND (p.proname LIKE 'fn\_%'                                -- triggerfuncties
-           OR p.proname IN ('refresh_film_search', 'rebuild_film_search', 'search_films'))  -- kaart 10
+           OR p.proname IN ('refresh_film_search', 'rebuild_film_search', 'search_films'))
   UNION ALL
     SELECT 'kolom', c.relname || '.' || a.attname, c.relowner, a.attacl
     FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid

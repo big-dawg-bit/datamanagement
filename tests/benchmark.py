@@ -22,8 +22,8 @@ ROLLBACK eindigt:
   - na elke schrijfrun VACUUM (INDEX_CLEANUP ON) op de geraakte tabellen,
     zodat elke run op dezelfde toestand start.
 Op het einde controleert het script dat alle indexen geldig zijn en alle
-triggers aanstaan. Wat wel blijvend verandert: title_id_seq (elke
-insertrun verbruikt 10.000 nummers).
+triggers aanstaan. Wat wel blijvend verandert: de teller van title.title_id
+(elke insertrun verbruikt 10.000 nummers).
 
 Uitvoer in results/benchmark/:
   benchmark.csv  elke run (ook de opwarmruns, gemarkeerd)

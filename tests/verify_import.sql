@@ -24,7 +24,7 @@ UNION ALL SELECT 'title_principal',   count(*) FROM title_principal;
 \echo
 \echo '== 2a. Foreign key-constraints in de databank (convalidated = gecontroleerd) =='
 -- Alleen de foreign keys van de tien doeltabellen van de import. De
--- zoektabel film_search (kaart 10) heeft er ook een, maar die wordt door
+-- zoektabel film_search (06_search.sql) heeft er ook een, maar die wordt door
 -- tests/search_sync.sql gecontroleerd (een zoekrij per film, geen drift).
 SELECT conrelid::regclass AS tabel, conname AS constraint_naam, convalidated
 FROM pg_constraint

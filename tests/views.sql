@@ -1,5 +1,5 @@
 -- =====================================================================
--- views.sql - voorbeeldqueries op de drie views van kaart 7
+-- views.sql - voorbeeldqueries op de drie views uit 03_views.sql
 --
 -- Per view twee of drie queries zoals de applicatie ze zou stellen, plus
 -- een controle dat de view klopt. Merk op: geen enkele query hieronder

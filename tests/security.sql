@@ -12,7 +12,7 @@
 -- Daarna: de loginrollen erven die rechten echt (has_..._privilege).
 --
 -- Alles gebeurt in een transactie met ROLLBACK op het einde: de data en
--- de views blijven zoals ze waren. (rating_audit_id_seq telt wel 1 verder
+-- de views blijven zoals ze waren. (de teller van rating_audit loopt wel 1 door
 -- door de UPDATE van editor.)
 --
 -- Uitvoeren:

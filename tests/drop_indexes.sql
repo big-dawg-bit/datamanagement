@@ -7,7 +7,7 @@
 --   3. python tests/psql.py -f 02_indexes.sql              (ongeveer 8 s)
 --   4. python tests/psql.py -f tests/queries_indexes.sql   (Index Scans)
 --
--- Alleen de zes indexen van kaart 6 verdwijnen. De indexen van PRIMARY KEY
+-- Alleen de zes indexen van 02_indexes.sql verdwijnen. De indexen van PRIMARY KEY
 -- en UNIQUE blijven: die horen bij de constraints in 01_schema.sql.
 -- De extensie pg_trgm blijft ook staan: ze kost niets zolang er geen
 -- index mee gemaakt is, en 06_search.sql gebruikt ze later misschien.

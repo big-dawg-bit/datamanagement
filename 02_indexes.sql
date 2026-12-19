@@ -1,5 +1,5 @@
 -- =====================================================================
--- 02_indexes.sql - extra indexen (kaart 6)
+-- 02_indexes.sql - extra indexen
 --
 -- Volgorde op een lege databank: 01_schema.sql, de import, dan dit script.
 -- Herhaalbaar: IF NOT EXISTS slaat een index over die al bestaat.

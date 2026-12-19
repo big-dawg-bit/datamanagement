@@ -1,5 +1,5 @@
 -- =====================================================================
--- 06_search.sql  -  platte zoektabel film_search met synchronisatie (kaart 10)
+-- 06_search.sql  -  platte zoektabel film_search met synchronisatie
 --
 -- Een rij per film met alles waarop je zoekt: titel, originele titel,
 -- acteurs, regisseurs en genres, plus een tsvector met een GIN-index.
@@ -14,7 +14,7 @@
 --
 -- Mag opnieuw draaien: film_search wordt gedropt en opnieuw opgebouwd,
 -- de rest is CREATE OR REPLACE. Na een nieuwe 01_schema.sql is alles
--- weg (01 dropt film_search mee): draai dan de import en 02 t.e.m. 06.
+-- weg (01 dropt film_search mee): draai dan de import en 02 t.e.m. 07.
 -- =====================================================================
 
 
@@ -27,7 +27,7 @@
 -- De view dient ook om drift op te sporen: film_search EXCEPT deze view
 -- moet altijd leeg zijn (zie tests/search_sync.sql).
 --
--- Per film (zoals v_film_detail van kaart 7, met scalaire subqueries,
+-- Per film (zoals v_film_detail uit 03_views.sql, met scalaire subqueries,
 -- zodat WHERE title_id = ... in de view geduwd wordt):
 --   genres     alle genres, alfabetisch
 --   directors  alle regisseurs, in IMDb-volgorde (ordering)
@@ -138,7 +138,7 @@ END;
 $$;
 
 -- Eerst vullen, dan pas de index: een index in een keer bouwen over
--- gevulde data is sneller dan hem rij per rij bijwerken (kaart 6).
+-- gevulde data is sneller dan hem rij per rij bijwerken.
 SELECT rebuild_film_search() AS rijen_in_film_search;
 
 CREATE INDEX idx_film_search_document ON film_search USING gin (document);
@@ -167,7 +167,7 @@ ANALYZE film_search;
 -- haar eigenaar imdb_owner, en is het enige wat app_read krijgt. De vaste
 -- search_path en de volledige namen (public.film_search) voorkomen dat
 -- iemand een eigen tabel met dezelfde naam laat gebruiken (zoals bij
--- fn_rating_audit, kaart 9).
+-- fn_rating_audit in 04_triggers.sql).
 CREATE OR REPLACE FUNCTION search_films(zoekterm text, max_aantal integer DEFAULT 20)
 RETURNS TABLE (title_id integer, imdb_tconst text, primary_title text,
                start_year smallint, genres text, directors text, actors text,
@@ -264,7 +264,7 @@ CREATE OR REPLACE TRIGGER trg_title_genre_search
     EXECUTE FUNCTION fn_search_sync_koppel();
 
 -- person: een andere naam moet in elke film van die persoon komen.
--- Gebruikt de index op title_principal(person_id) van kaart 6.
+-- Gebruikt de index op title_principal(person_id) uit 02_indexes.sql.
 CREATE OR REPLACE FUNCTION fn_search_sync_person()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -288,7 +288,7 @@ CREATE OR REPLACE TRIGGER trg_person_search
     EXECUTE FUNCTION fn_search_sync_person();
 
 -- genre: een andere genrenaam moet in elke film van dat genre komen.
--- Niet gevraagd in de kaart, maar zonder deze trigger zou een hernoemd
+-- Zonder deze trigger zou een hernoemd
 -- genre de zoektabel stil laten verouderen.
 CREATE OR REPLACE FUNCTION fn_search_sync_genre()
 RETURNS trigger
@@ -314,7 +314,7 @@ CREATE OR REPLACE TRIGGER trg_genre_search
 
 
 -- ---------------------------------------------------------------------
--- 6. Rechten (de regels van kaart 9)
+-- 6. Rechten (de regels van 05_security.sql)
 -- ---------------------------------------------------------------------
 -- De standaardrechten uit 05_security.sql deden al het meeste voor wat
 -- imdb_owner hier maakt: film_search en de view leesbaar voor editor,

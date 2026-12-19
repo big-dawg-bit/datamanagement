@@ -1,5 +1,5 @@
 -- =====================================================================
--- 05_roles.sql  -  de rollen en gebruikers (kaart 9, deel 1; junior_editor: kaart 9b)
+-- 05_roles.sql  -  de rollen en gebruikers
 --
 -- UITVOEREN ALS postgres (superuser), NIET als imdb_owner:
 --   psql -X -v ON_ERROR_STOP=1 -h localhost -p 5432 -U postgres -d imdb -f 05_roles.sql
@@ -46,7 +46,7 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'dba') THEN
         CREATE ROLE dba NOLOGIN;
     END IF;
-    -- kaart 9b: een editor die alleen recente films mag wijzigen
+    -- een editor die alleen recente films mag wijzigen
     -- (row-level security, zie 05b_rls.sql)
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'junior_editor') THEN
         CREATE ROLE junior_editor NOLOGIN;

@@ -11,7 +11,7 @@
 -- current_date.)
 --
 -- Alles in een transactie met ROLLBACK op het einde: de data blijft zoals
--- ze was. (rating_audit_id_seq telt wel verder door de UPDATEs.)
+-- ze was. (De teller van rating_audit loopt wel door bij de UPDATEs.)
 --
 -- Uitvoeren:
 --   python tests/psql.py -f tests/rls.sql > results/security/rls_output.txt 2>&1

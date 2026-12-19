@@ -16,7 +16,7 @@ WITH acl AS (
     FROM pg_proc p
     WHERE p.pronamespace = 'public'::regnamespace
       AND (p.proname LIKE 'fn\_%'                                -- triggerfuncties
-           OR p.proname IN ('refresh_film_search', 'rebuild_film_search', 'search_films'))  -- kaart 10
+           OR p.proname IN ('refresh_film_search', 'rebuild_film_search', 'search_films'))
   UNION ALL
     SELECT 'kolom', c.relname || '.' || a.attname, c.relowner, a.attacl
     FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
@@ -32,72 +32,72 @@ WHERE x.grantee <> acl.eigenaar
   AND acl.object NOT LIKE 'stg\_%'           -- staging: alleen dba, zie 05_security.sql
 GROUP BY acl.soort, acl.object, x.grantee
 ORDER BY wie, acl.soort, acl.object;
-  soort   |         object          |      wie      |                                 rechten                                 
-----------+-------------------------+---------------+-------------------------------------------------------------------------
- database | imdb                    | app_read      | CONNECT
- functie  | search_films()          | app_read      | EXECUTE
- schema   | public                  | app_read      | USAGE
- view     | v_film_detail           | app_read      | SELECT
- view     | v_filmografie           | app_read      | SELECT
- view     | v_top_films_per_genre   | app_read      | SELECT
- database | imdb                    | dba           | CONNECT, CREATE, TEMPORARY
- functie  | fn_rating_audit()       | dba           | EXECUTE
- functie  | fn_rating_votes_guard() | dba           | EXECUTE
- functie  | fn_search_sync_genre()  | dba           | EXECUTE
- functie  | fn_search_sync_koppel() | dba           | EXECUTE
- functie  | fn_search_sync_person() | dba           | EXECUTE
- functie  | fn_search_sync_title()  | dba           | EXECUTE
- functie  | fn_title_tconst_lock()  | dba           | EXECUTE
- functie  | rebuild_film_search()   | dba           | EXECUTE
- functie  | refresh_film_search()   | dba           | EXECUTE
- functie  | search_films()          | dba           | EXECUTE
- schema   | public                  | dba           | CREATE, USAGE
- sequence | genre_id_seq            | dba           | SELECT, UPDATE, USAGE
- sequence | person_id_seq           | dba           | SELECT, UPDATE, USAGE
- sequence | profession_id_seq       | dba           | SELECT, UPDATE, USAGE
- sequence | rating_audit_id_seq     | dba           | SELECT, UPDATE, USAGE
- sequence | role_category_id_seq    | dba           | SELECT, UPDATE, USAGE
- sequence | title_id_seq            | dba           | SELECT, UPDATE, USAGE
- tabel    | film_search             | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
- tabel    | genre                   | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
- tabel    | person                  | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
- tabel    | person_profession       | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
- tabel    | profession              | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
- tabel    | rating                  | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
- tabel    | rating_audit            | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
- tabel    | role_category           | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
- tabel    | title                   | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
- tabel    | title_genre             | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
- tabel    | title_principal         | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
- view     | v_film_detail           | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
- view     | v_film_search_bron      | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
- view     | v_filmografie           | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
- view     | v_top_films_per_genre   | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
- database | imdb                    | editor        | CONNECT
- kolom    | rating.average_rating   | editor        | UPDATE
- kolom    | rating.num_votes        | editor        | UPDATE
- schema   | public                  | editor        | USAGE
- tabel    | film_search             | editor        | SELECT
- tabel    | genre                   | editor        | SELECT
- tabel    | person                  | editor        | SELECT
- tabel    | person_profession       | editor        | SELECT
- tabel    | profession              | editor        | SELECT
- tabel    | rating                  | editor        | SELECT
- tabel    | rating_audit            | editor        | SELECT
- tabel    | role_category           | editor        | SELECT
- tabel    | title                   | editor        | SELECT
- tabel    | title_genre             | editor        | SELECT
- tabel    | title_principal         | editor        | SELECT
- view     | v_film_detail           | editor        | SELECT
- view     | v_film_search_bron      | editor        | SELECT
- view     | v_filmografie           | editor        | SELECT
- view     | v_top_films_per_genre   | editor        | SELECT
- database | imdb                    | junior_editor | CONNECT
- kolom    | rating.average_rating   | junior_editor | UPDATE
- kolom    | rating.num_votes        | junior_editor | UPDATE
- schema   | public                  | junior_editor | USAGE
- tabel    | rating                  | junior_editor | SELECT
- tabel    | title                   | junior_editor | SELECT
+  soort   |               object               |      wie      |                                 rechten                                 
+----------+------------------------------------+---------------+-------------------------------------------------------------------------
+ database | imdb                               | app_read      | CONNECT
+ functie  | search_films()                     | app_read      | EXECUTE
+ schema   | public                             | app_read      | USAGE
+ view     | v_film_detail                      | app_read      | SELECT
+ view     | v_filmografie                      | app_read      | SELECT
+ view     | v_top_films_per_genre              | app_read      | SELECT
+ database | imdb                               | dba           | CONNECT, CREATE, TEMPORARY
+ functie  | fn_rating_audit()                  | dba           | EXECUTE
+ functie  | fn_rating_votes_guard()            | dba           | EXECUTE
+ functie  | fn_search_sync_genre()             | dba           | EXECUTE
+ functie  | fn_search_sync_koppel()            | dba           | EXECUTE
+ functie  | fn_search_sync_person()            | dba           | EXECUTE
+ functie  | fn_search_sync_title()             | dba           | EXECUTE
+ functie  | fn_title_tconst_lock()             | dba           | EXECUTE
+ functie  | rebuild_film_search()              | dba           | EXECUTE
+ functie  | refresh_film_search()              | dba           | EXECUTE
+ functie  | search_films()                     | dba           | EXECUTE
+ schema   | public                             | dba           | CREATE, USAGE
+ sequence | genre_genre_id_seq                 | dba           | SELECT, UPDATE, USAGE
+ sequence | person_person_id_seq               | dba           | SELECT, UPDATE, USAGE
+ sequence | profession_profession_id_seq       | dba           | SELECT, UPDATE, USAGE
+ sequence | rating_audit_rating_audit_id_seq   | dba           | SELECT, UPDATE, USAGE
+ sequence | role_category_role_category_id_seq | dba           | SELECT, UPDATE, USAGE
+ sequence | title_title_id_seq                 | dba           | SELECT, UPDATE, USAGE
+ tabel    | film_search                        | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | genre                              | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | person                             | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | person_profession                  | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | profession                         | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | rating                             | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | rating_audit                       | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | role_category                      | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | title                              | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | title_genre                        | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ tabel    | title_principal                    | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ view     | v_film_detail                      | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ view     | v_film_search_bron                 | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ view     | v_filmografie                      | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ view     | v_top_films_per_genre              | dba           | DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+ database | imdb                               | editor        | CONNECT
+ kolom    | rating.average_rating              | editor        | UPDATE
+ kolom    | rating.num_votes                   | editor        | UPDATE
+ schema   | public                             | editor        | USAGE
+ tabel    | film_search                        | editor        | SELECT
+ tabel    | genre                              | editor        | SELECT
+ tabel    | person                             | editor        | SELECT
+ tabel    | person_profession                  | editor        | SELECT
+ tabel    | profession                         | editor        | SELECT
+ tabel    | rating                             | editor        | SELECT
+ tabel    | rating_audit                       | editor        | SELECT
+ tabel    | role_category                      | editor        | SELECT
+ tabel    | title                              | editor        | SELECT
+ tabel    | title_genre                        | editor        | SELECT
+ tabel    | title_principal                    | editor        | SELECT
+ view     | v_film_detail                      | editor        | SELECT
+ view     | v_film_search_bron                 | editor        | SELECT
+ view     | v_filmografie                      | editor        | SELECT
+ view     | v_top_films_per_genre              | editor        | SELECT
+ database | imdb                               | junior_editor | CONNECT
+ kolom    | rating.average_rating              | junior_editor | UPDATE
+ kolom    | rating.num_votes                   | junior_editor | UPDATE
+ schema   | public                             | junior_editor | USAGE
+ tabel    | rating                             | junior_editor | SELECT
+ tabel    | title                              | junior_editor | SELECT
 (64 rows)
 
 === 2. Wie is lid van welke rol ===
