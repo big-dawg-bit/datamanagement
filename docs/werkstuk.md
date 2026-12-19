@@ -779,12 +779,7 @@ Die drie staan in `.gitignore` en zijn nooit gecommit. De IMDb-bestanden zelf wo
 
 **Dataset**
 
-- IMDb Non-Commercial Datasets, https://datasets.imdbws.com/, gedownload op 29 november 2026. Beschrijving van de bestanden en voorwaarden: https://developer.imdb.com/non-commercial-datasets/. De data mag alleen voor persoonlijk en niet-commercieel gebruik dienen. Information courtesy of IMDb (https://www.imdb.com). Used with permission.
-
-**Software**
-
-- PostgreSQL 17.12, met de extensie `pg_trgm`. Documentatie: https://www.postgresql.org/docs/17/
-- Python 3 met psycopg 3.3.9 (https://www.psycopg.org/psycopg3/docs/) en Flask 3.1.3 (https://flask.palletsprojects.com/)
+- IMDb Non-Commercial Datasets: https://datasets.imdbws.com/ (export van 29 november 2026; de bestanden `title.basics`, `title.ratings`, `name.basics` en `title.principals`). Beschrijving van de bestanden en voorwaarden: https://developer.imdb.com/non-commercial-datasets/. Gebruikt onder de voorwaarden voor niet-commercieel en persoonlijk gebruik. Information courtesy of IMDb (https://www.imdb.com). Used with permission.
 
 **Cursus**
 
@@ -797,32 +792,22 @@ Lesmateriaal Data Management TI3 (Erasmushogeschool Brussel, Canvas, academiejaa
 - PL/SQL: Triggers
 - Denormalisation (relational vs. hierarchical models)
 - Feedback van de docent op het projectvoorstel (flat table voor de zoekfunctie)
+- Aankondiging van de docent van 22 november 2026 (audit-triggers, sequences tegenover IDENTITY)
 
-**PostgreSQL-documentatie** (versie 17, geraadpleegd december 2026)
+**AI-hulpmiddelen**
 
-- Indexen: CREATE INDEX: https://www.postgresql.org/docs/17/sql-createindex.html
-- Indextypes (B-tree, GIN): https://www.postgresql.org/docs/17/indexes-types.html
-- Indexen op een expressie (`lower(...)`): https://www.postgresql.org/docs/17/indexes-expressional.html
-- Operatorklassen (`text_pattern_ops`): https://www.postgresql.org/docs/17/indexes-opclass.html
-- Extensie pg_trgm: https://www.postgresql.org/docs/17/pgtrgm.html
-- EXPLAIN: https://www.postgresql.org/docs/17/sql-explain.html
-- Een uitvoeringsplan lezen (Using EXPLAIN): https://www.postgresql.org/docs/17/using-explain.html
-- CREATE VIEW: https://www.postgresql.org/docs/17/sql-createview.html
-- CREATE TRIGGER: https://www.postgresql.org/docs/17/sql-createtrigger.html
-- Triggerfuncties in PL/pgSQL: https://www.postgresql.org/docs/17/plpgsql-trigger.html
-- CREATE FUNCTION (`SECURITY DEFINER`): https://www.postgresql.org/docs/17/sql-createfunction.html
-- Identity-kolommen: https://www.postgresql.org/docs/17/ddl-identity-columns.html
-- Gegenereerde kolommen (de `tsvector` in `film_search`): https://www.postgresql.org/docs/17/ddl-generated-columns.html
-- Full text search: https://www.postgresql.org/docs/17/textsearch.html
-- CREATE ROLE: https://www.postgresql.org/docs/17/sql-createrole.html
-- GRANT: https://www.postgresql.org/docs/17/sql-grant.html
-- ALTER DEFAULT PRIVILEGES: https://www.postgresql.org/docs/17/sql-alterdefaultprivileges.html
-- Row security policies: https://www.postgresql.org/docs/17/ddl-rowsecurity.html
-- CREATE POLICY: https://www.postgresql.org/docs/17/sql-createpolicy.html
-- COPY: https://www.postgresql.org/docs/17/sql-copy.html
-- COMMENT: https://www.postgresql.org/docs/17/sql-comment.html
-- pg_dump: https://www.postgresql.org/docs/17/app-pgdump.html
+- Claude Code (Anthropic), in VS Code: code, tests, metingen, demo-website en eerste versie van dit verslag.
+- Claude (Anthropic), chat: planning en nakijken. Zie deel 12.
+
+**Software**
+
+- PostgreSQL 17.12
+- Python 3.12 met psycopg 3.3.9 en Flask 3.1.3
 
 ## 12. Gebruik van AI
 
-TODO Arnaud: paragraaf over AI-gebruik
+Ik heb voor dit werkstuk veel met AI gewerkt. Claude Code in VS Code schreef het grootste deel van de code: de SQL-scripts, de importer, de tests, de metingen en de kleine demo-website die ik gebruik om het project te tonen. Ook de eerste versie van dit verslag is met AI gemaakt. Daarnaast gebruikte ik Claude in de chat om het werk te plannen en de resultaten na te kijken.
+
+De ideeën zijn samen ontstaan, in gesprek met de AI. De keuzes heb ik zelf gemaakt: de IMDb-dataset en de subset vanaf 2000, welke concepten ik toepas, Flask voor de demo, en de zoektabel als antwoord op de feedback op mijn voorstel. Na de opmerking van de docent over sequences heb ik de sleutels omgezet naar GENERATED ALWAYS AS IDENTITY.
+
+Ik heb niets zomaar overgenomen. Elke stap is getest met python tests/run_all.py, en alle cijfers in dit verslag komen uit de metingen in results/. Bij elk onderdeel heb ik uitleg laten schrijven en die gestudeerd, zodat ik elke keuze zelf kan uitleggen.
