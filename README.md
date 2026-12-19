@@ -18,7 +18,7 @@ Schoolproject voor het vak Data Management (EhB).
 | `05b_rls.sql` | row-level security op `rating` |
 | `06_search.sql` | zoektabel `film_search` met tsvector en GIN-index, de functies `refresh_film_search`, `rebuild_film_search` en `search_films`, en de synchronisatie-triggers |
 | `tests/` | testscripts, meetscripts en `run_all.py` (de regressierun); `tests/psql.py` start psql met de connectie uit `.env`; `tests/fixtures/` is een mini-dataset voor de importertest |
-| `results/` | bewaarde uitvoer van tests en metingen, per onderwerp (`indexes/`, `views/`, `triggers/`, `security/`, `search/`) plus de logs van de import |
+| `results/` | bewaarde uitvoer van tests en metingen, per onderwerp (`indexes/`, `views/`, `triggers/`, `security/`, `search/`), de logs van de import, en `benchmark/` met de eindmeting |
 | `demo/` | demowebsite in Flask: per databankconcept een pagina die de SQL, de rol, het resultaat en de tijd toont |
 | `requirements.txt` | Python-pakketten (Flask en psycopg) |
 | `.env.example` | voorbeeld van het bestand `.env` met de connecties |
@@ -93,6 +93,16 @@ python tests/run_all.py --met-import
 draait daarnaast de importertest op de mini-dataset. Die bouwt `imdb_test` opnieuw op (`--init`) en raakt `imdb` niet.
 
 Een losse test: `python tests/psql.py -f tests/triggers.sql` (en zo voor de andere scripts in `tests/`).
+
+## Metingen
+
+Alle prestatiemetingen in een keer, op de huidige databank:
+
+```
+python tests/benchmark.py
+```
+
+Per geval een opwarmrun en vijf gemeten runs met `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)`; de mediaan telt. Alles wat data of indexen wijzigt, wordt teruggedraaid. Uitvoer in `results/benchmark/`: `benchmark.csv` (elke run), `benchmark.md` (omgeving, groottes, medianen, vergelijking en conclusies) en `plans/` (het plan van de mediaanrun per geval). Drie runs op de computer van de auteur duurden 145 tot 157 seconden.
 
 ## Demowebsite
 

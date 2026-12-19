@@ -1,0 +1,151 @@
+meting,geval,variant,run,opwarmen,execution_ms,planning_ms,trigger_ms,shared_hit,shared_read,rijen
+Indexen,Titel is precies 'Inception',met indexen,0,ja,0.105,3.051,0,3,1,1
+Indexen,Titel is precies 'Inception',met indexen,1,nee,0.012,0.046,0,4,0,1
+Indexen,Titel is precies 'Inception',met indexen,2,nee,0.011,0.045,0,4,0,1
+Indexen,Titel is precies 'Inception',met indexen,3,nee,0.011,0.036,0,4,0,1
+Indexen,Titel is precies 'Inception',met indexen,4,nee,0.01,0.034,0,4,0,1
+Indexen,Titel is precies 'Inception',met indexen,5,nee,0.009,0.032,0,4,0,1
+Indexen,Titel is precies 'Inception',zonder extra indexen,0,ja,133.17,0.354,0,668,3843,1
+Indexen,Titel is precies 'Inception',zonder extra indexen,1,nee,85.463,0.597,0,732,3779,1
+Indexen,Titel is precies 'Inception',zonder extra indexen,2,nee,86.566,0.603,0,828,3683,1
+Indexen,Titel is precies 'Inception',zonder extra indexen,3,nee,86.256,0.814,0,924,3587,1
+Indexen,Titel is precies 'Inception',zonder extra indexen,4,nee,89.828,0.65,0,1020,3491,1
+Indexen,Titel is precies 'Inception',zonder extra indexen,5,nee,148.803,0.722,0,1116,3395,1
+Indexen,Titel begint met 'harry potter',met indexen,0,ja,0.209,3.772,0,11,11,19
+Indexen,Titel begint met 'harry potter',met indexen,1,nee,0.043,0.064,0,22,0,19
+Indexen,Titel begint met 'harry potter',met indexen,2,nee,0.031,0.049,0,22,0,19
+Indexen,Titel begint met 'harry potter',met indexen,3,nee,0.026,0.04,0,22,0,19
+Indexen,Titel begint met 'harry potter',met indexen,4,nee,0.043,0.038,0,22,0,19
+Indexen,Titel begint met 'harry potter',met indexen,5,nee,0.057,0.087,0,22,0,19
+Indexen,Titel begint met 'harry potter',zonder extra indexen,0,ja,93.873,0.506,0,1191,3320,19
+Indexen,Titel begint met 'harry potter',zonder extra indexen,1,nee,87.541,0.683,0,1287,3224,19
+Indexen,Titel begint met 'harry potter',zonder extra indexen,2,nee,91.503,0.602,0,1383,3128,19
+Indexen,Titel begint met 'harry potter',zonder extra indexen,3,nee,84.257,0.729,0,1479,3032,19
+Indexen,Titel begint met 'harry potter',zonder extra indexen,4,nee,90.991,0.634,0,1575,2936,19
+Indexen,Titel begint met 'harry potter',zonder extra indexen,5,nee,90.433,0.634,0,1671,2840,19
+Indexen,Titel bevat 'zombie',met indexen,0,ja,3.202,2.106,0,214,259,488
+Indexen,Titel bevat 'zombie',met indexen,1,nee,0.854,0.155,0,473,0,488
+Indexen,Titel bevat 'zombie',met indexen,2,nee,0.83,0.196,0,473,0,488
+Indexen,Titel bevat 'zombie',met indexen,3,nee,1.228,0.181,0,473,0,488
+Indexen,Titel bevat 'zombie',met indexen,4,nee,0.946,0.187,0,473,0,488
+Indexen,Titel bevat 'zombie',met indexen,5,nee,1.307,0.216,0,473,0,488
+Indexen,Titel bevat 'zombie',zonder extra indexen,0,ja,147.754,0.818,0,2026,2485,488
+Indexen,Titel bevat 'zombie',zonder extra indexen,1,nee,117.58,0.753,0,2090,2421,488
+Indexen,Titel bevat 'zombie',zonder extra indexen,2,nee,120.142,0.812,0,2186,2325,488
+Indexen,Titel bevat 'zombie',zonder extra indexen,3,nee,144.589,0.745,0,2282,2229,488
+Indexen,Titel bevat 'zombie',zonder extra indexen,4,nee,150.738,0.862,0,2346,2165,488
+Indexen,Titel bevat 'zombie',zonder extra indexen,5,nee,115.393,0.899,0,2410,2101,488
+Indexen,Persoon heet precies 'Christopher Nolan',met indexen,0,ja,0.142,2.091,0,0,4,1
+Indexen,Persoon heet precies 'Christopher Nolan',met indexen,1,nee,0.017,0.055,0,4,0,1
+Indexen,Persoon heet precies 'Christopher Nolan',met indexen,2,nee,0.017,0.057,0,4,0,1
+Indexen,Persoon heet precies 'Christopher Nolan',met indexen,3,nee,0.012,0.039,0,4,0,1
+Indexen,Persoon heet precies 'Christopher Nolan',met indexen,4,nee,0.022,0.049,0,4,0,1
+Indexen,Persoon heet precies 'Christopher Nolan',met indexen,5,nee,0.016,0.048,0,4,0,1
+Indexen,Persoon heet precies 'Christopher Nolan',zonder extra indexen,0,ja,259.499,0.521,0,795,12766,1
+Indexen,Persoon heet precies 'Christopher Nolan',zonder extra indexen,1,nee,254.436,0.784,0,891,12670,1
+Indexen,Persoon heet precies 'Christopher Nolan',zonder extra indexen,2,nee,253.092,0.552,0,987,12574,1
+Indexen,Persoon heet precies 'Christopher Nolan',zonder extra indexen,3,nee,267.316,0.634,0,1083,12478,1
+Indexen,Persoon heet precies 'Christopher Nolan',zonder extra indexen,4,nee,257.039,0.747,0,1179,12382,1
+Indexen,Persoon heet precies 'Christopher Nolan',zonder extra indexen,5,nee,321.885,0.728,0,1275,12286,1
+Indexen,Alle films van Christopher Nolan,met indexen,0,ja,0.892,5.348,0,238,47,42
+Indexen,Alle films van Christopher Nolan,met indexen,1,nee,0.191,0.426,0,279,0,42
+Indexen,Alle films van Christopher Nolan,met indexen,2,nee,0.233,0.386,0,279,0,42
+Indexen,Alle films van Christopher Nolan,met indexen,3,nee,0.298,0.421,0,279,0,42
+Indexen,Alle films van Christopher Nolan,met indexen,4,nee,0.136,0.338,0,279,0,42
+Indexen,Alle films van Christopher Nolan,met indexen,5,nee,0.131,0.242,0,279,0,42
+Indexen,Alle films van Christopher Nolan,zonder extra indexen,0,ja,204.718,0.782,0,992,33072,42
+Indexen,Alle films van Christopher Nolan,zonder extra indexen,1,nee,282.855,1.636,0,1090,32974,42
+Indexen,Alle films van Christopher Nolan,zonder extra indexen,2,nee,206.468,1.018,0,1186,32878,42
+Indexen,Alle films van Christopher Nolan,zonder extra indexen,3,nee,205.118,1.188,0,1282,32782,42
+Indexen,Alle films van Christopher Nolan,zonder extra indexen,4,nee,241.311,1.008,0,1378,32686,42
+Indexen,Alle films van Christopher Nolan,zonder extra indexen,5,nee,208.153,0.943,0,1474,32590,42
+Views,v_film_detail voor een film,WHERE in de view geduwd,0,ja,0.451,5.146,0,24,14,1
+Views,v_film_detail voor een film,WHERE in de view geduwd,1,nee,0.11,0.379,0,38,0,1
+Views,v_film_detail voor een film,WHERE in de view geduwd,2,nee,0.107,0.3,0,38,0,1
+Views,v_film_detail voor een film,WHERE in de view geduwd,3,nee,0.12,0.443,0,38,0,1
+Views,v_film_detail voor een film,WHERE in de view geduwd,4,nee,0.187,0.458,0,38,0,1
+Views,v_film_detail voor een film,WHERE in de view geduwd,5,nee,0.145,0.405,0,38,0,1
+Views,v_film_detail voor een film,eerst de hele view (MATERIALIZED CTE),0,ja,12379.25,0.459,0,8311929,397010,1
+Views,v_film_detail voor een film,eerst de hele view (MATERIALIZED CTE),1,nee,12326.144,0.698,0,8319941,388998,1
+Views,v_film_detail voor een film,eerst de hele view (MATERIALIZED CTE),2,nee,12534.639,0.807,0,8319968,388971,1
+Views,v_film_detail voor een film,eerst de hele view (MATERIALIZED CTE),3,nee,12304.509,0.72,0,8319969,388970,1
+Views,v_film_detail voor een film,eerst de hele view (MATERIALIZED CTE),4,nee,12712.284,0.711,0,8319866,389073,1
+Views,v_film_detail voor een film,eerst de hele view (MATERIALIZED CTE),5,nee,12406.932,0.706,0,8319971,388968,1
+Views,top 10 Horror,WHERE op genre en rang,0,ja,60.365,2.772,0,1795,4866,10
+Views,top 10 Horror,WHERE op genre en rang,1,nee,41.095,0.735,0,6661,0,10
+Views,top 10 Horror,WHERE op genre en rang,2,nee,139.108,0.548,0,6661,0,10
+Views,top 10 Horror,WHERE op genre en rang,3,nee,35.743,0.608,0,6661,0,10
+Views,top 10 Horror,WHERE op genre en rang,4,nee,36.302,0.526,0,6661,0,10
+Views,top 10 Horror,WHERE op genre en rang,5,nee,36.033,0.531,0,6661,0,10
+Zoeken,zoekterm 'washington',relationeel (ILIKE met joins),0,ja,600.741,2.026,0,7239,14706,536
+Zoeken,zoekterm 'washington',relationeel (ILIKE met joins),1,nee,629.129,0.581,0,9223,12722,536
+Zoeken,zoekterm 'washington',relationeel (ILIKE met joins),2,nee,616.732,0.673,0,9383,12562,536
+Zoeken,zoekterm 'washington',relationeel (ILIKE met joins),3,nee,669.024,0.642,0,9544,12401,536
+Zoeken,zoekterm 'washington',relationeel (ILIKE met joins),4,nee,616.343,0.555,0,9705,12240,536
+Zoeken,zoekterm 'washington',relationeel (ILIKE met joins),5,nee,598.511,0.554,0,9865,12080,536
+Zoeken,zoekterm 'washington',"film_search (tsvector, GIN)",0,ja,3.083,5.275,0,1,526,534
+Zoeken,zoekterm 'washington',"film_search (tsvector, GIN)",1,nee,0.338,0.142,0,527,0,534
+Zoeken,zoekterm 'washington',"film_search (tsvector, GIN)",2,nee,0.279,0.063,0,527,0,534
+Zoeken,zoekterm 'washington',"film_search (tsvector, GIN)",3,nee,0.214,0.065,0,527,0,534
+Zoeken,zoekterm 'washington',"film_search (tsvector, GIN)",4,nee,0.231,0.079,0,527,0,534
+Zoeken,zoekterm 'washington',"film_search (tsvector, GIN)",5,nee,0.435,0.1,0,527,0,534
+Zoeken,zoekterm 'washington',"search_films (beste 20, op rang)",0,ja,10.529,0.019,0,4512,411,20
+Zoeken,zoekterm 'washington',"search_films (beste 20, op rang)",1,nee,2.719,0.03,0,4650,0,20
+Zoeken,zoekterm 'washington',"search_films (beste 20, op rang)",2,nee,2.547,0.028,0,4650,0,20
+Zoeken,zoekterm 'washington',"search_films (beste 20, op rang)",3,nee,2.637,0.011,0,4650,0,20
+Zoeken,zoekterm 'washington',"search_films (beste 20, op rang)",4,nee,3.19,0.017,0,4650,0,20
+Zoeken,zoekterm 'washington',"search_films (beste 20, op rang)",5,nee,3.383,0.028,0,4650,0,20
+Prijs zoektabel,"naam wijzigen: Doris Day, 1 film",met synchronisatie-trigger,0,ja,9.877,0.057,8.187,17,11,0
+Prijs zoektabel,"naam wijzigen: Doris Day, 1 film",met synchronisatie-trigger,1,nee,1.834,0.449,1.667,24,0,0
+Prijs zoektabel,"naam wijzigen: Doris Day, 1 film",met synchronisatie-trigger,2,nee,1.766,0.053,1.697,21,0,0
+Prijs zoektabel,"naam wijzigen: Doris Day, 1 film",met synchronisatie-trigger,3,nee,1.619,0.097,1.482,21,0,0
+Prijs zoektabel,"naam wijzigen: Doris Day, 1 film",met synchronisatie-trigger,4,nee,1.193,0.058,1.11,21,0,0
+Prijs zoektabel,"naam wijzigen: Doris Day, 1 film",met synchronisatie-trigger,5,nee,1.112,0.051,1.047,21,0,0
+Prijs zoektabel,"naam wijzigen: Doris Day, 1 film",zonder synchronisatie-trigger,0,ja,0.178,0.511,0,24,0,0
+Prijs zoektabel,"naam wijzigen: Doris Day, 1 film",zonder synchronisatie-trigger,1,nee,0.193,0.696,0,24,0,0
+Prijs zoektabel,"naam wijzigen: Doris Day, 1 film",zonder synchronisatie-trigger,2,nee,0.152,0.581,0,24,0,0
+Prijs zoektabel,"naam wijzigen: Doris Day, 1 film",zonder synchronisatie-trigger,3,nee,0.17,0.693,0,24,0,0
+Prijs zoektabel,"naam wijzigen: Doris Day, 1 film",zonder synchronisatie-trigger,4,nee,0.185,0.672,0,24,0,0
+Prijs zoektabel,"naam wijzigen: Doris Day, 1 film",zonder synchronisatie-trigger,5,nee,0.15,0.57,0,24,0,0
+Prijs zoektabel,"naam wijzigen: Denzel Washington, 38 films",met synchronisatie-trigger,0,ja,44.728,0.736,44.381,21,3,0
+Prijs zoektabel,"naam wijzigen: Denzel Washington, 38 films",met synchronisatie-trigger,1,nee,38.591,0.053,38.494,21,0,0
+Prijs zoektabel,"naam wijzigen: Denzel Washington, 38 films",met synchronisatie-trigger,2,nee,37.123,0.06,37.052,21,0,0
+Prijs zoektabel,"naam wijzigen: Denzel Washington, 38 films",met synchronisatie-trigger,3,nee,39.26,0.052,39.199,21,0,0
+Prijs zoektabel,"naam wijzigen: Denzel Washington, 38 films",met synchronisatie-trigger,4,nee,42.53,0.06,42.452,21,0,0
+Prijs zoektabel,"naam wijzigen: Denzel Washington, 38 films",met synchronisatie-trigger,5,nee,39.295,0.066,39.21,21,0,0
+Prijs zoektabel,"naam wijzigen: Denzel Washington, 38 films",zonder synchronisatie-trigger,0,ja,0.196,0.613,0,24,0,0
+Prijs zoektabel,"naam wijzigen: Denzel Washington, 38 films",zonder synchronisatie-trigger,1,nee,0.172,0.612,0,24,0,0
+Prijs zoektabel,"naam wijzigen: Denzel Washington, 38 films",zonder synchronisatie-trigger,2,nee,0.202,0.746,0,24,0,0
+Prijs zoektabel,"naam wijzigen: Denzel Washington, 38 films",zonder synchronisatie-trigger,3,nee,0.226,0.767,0,24,0,0
+Prijs zoektabel,"naam wijzigen: Denzel Washington, 38 films",zonder synchronisatie-trigger,4,nee,0.181,0.585,0,24,0,0
+Prijs zoektabel,"naam wijzigen: Denzel Washington, 38 films",zonder synchronisatie-trigger,5,nee,0.19,0.748,0,24,0,0
+Prijs zoektabel,"naam wijzigen: Jordan Hill, 888 films",met synchronisatie-trigger,0,ja,851.422,0.604,851.191,22,2,0
+Prijs zoektabel,"naam wijzigen: Jordan Hill, 888 films",met synchronisatie-trigger,1,nee,780.843,0.071,780.71,20,1,0
+Prijs zoektabel,"naam wijzigen: Jordan Hill, 888 films",met synchronisatie-trigger,2,nee,704.821,0.06,704.741,21,0,0
+Prijs zoektabel,"naam wijzigen: Jordan Hill, 888 films",met synchronisatie-trigger,3,nee,715.274,0.074,715.19,21,0,0
+Prijs zoektabel,"naam wijzigen: Jordan Hill, 888 films",met synchronisatie-trigger,4,nee,759.966,0.07,757.378,21,0,0
+Prijs zoektabel,"naam wijzigen: Jordan Hill, 888 films",met synchronisatie-trigger,5,nee,706.192,0.077,706.085,21,0,0
+Prijs zoektabel,"naam wijzigen: Jordan Hill, 888 films",zonder synchronisatie-trigger,0,ja,0.185,0.69,0,24,0,0
+Prijs zoektabel,"naam wijzigen: Jordan Hill, 888 films",zonder synchronisatie-trigger,1,nee,0.183,0.682,0,24,0,0
+Prijs zoektabel,"naam wijzigen: Jordan Hill, 888 films",zonder synchronisatie-trigger,2,nee,0.182,0.631,0,24,0,0
+Prijs zoektabel,"naam wijzigen: Jordan Hill, 888 films",zonder synchronisatie-trigger,3,nee,0.153,0.585,0,24,0,0
+Prijs zoektabel,"naam wijzigen: Jordan Hill, 888 films",zonder synchronisatie-trigger,4,nee,0.174,0.663,0,24,0,0
+Prijs zoektabel,"naam wijzigen: Jordan Hill, 888 films",zonder synchronisatie-trigger,5,nee,0.238,0.604,0,24,0,0
+Schrijven,10.000 titels invoegen,alles aan (2 extra indexen + synchronisatie-trigger),0,ja,8197.983,0.179,7894.424,110700,2542,0
+Schrijven,10.000 titels invoegen,alles aan (2 extra indexen + synchronisatie-trigger),1,nee,7936.431,0.746,7748.112,113128,97,0
+Schrijven,10.000 titels invoegen,alles aan (2 extra indexen + synchronisatie-trigger),2,nee,7721.857,0.521,7568.779,113225,0,0
+Schrijven,10.000 titels invoegen,alles aan (2 extra indexen + synchronisatie-trigger),3,nee,7760.328,0.735,7597.022,113225,0,0
+Schrijven,10.000 titels invoegen,alles aan (2 extra indexen + synchronisatie-trigger),4,nee,8606.136,0.946,8433.687,113225,0,0
+Schrijven,10.000 titels invoegen,alles aan (2 extra indexen + synchronisatie-trigger),5,nee,8473.097,0.696,8309.466,113225,0,0
+Schrijven,10.000 titels invoegen,zonder synchronisatie-trigger,0,ja,153.352,0.904,0,113225,0,0
+Schrijven,10.000 titels invoegen,zonder synchronisatie-trigger,1,nee,166.124,0.658,0,113225,0,0
+Schrijven,10.000 titels invoegen,zonder synchronisatie-trigger,2,nee,212.391,0.671,0,113225,0,0
+Schrijven,10.000 titels invoegen,zonder synchronisatie-trigger,3,nee,176.011,0.744,0,113225,0,0
+Schrijven,10.000 titels invoegen,zonder synchronisatie-trigger,4,nee,193.869,0.693,0,113225,0,0
+Schrijven,10.000 titels invoegen,zonder synchronisatie-trigger,5,nee,169.191,0.741,0,113225,0,0
+Schrijven,10.000 titels invoegen,zonder trigger en zonder de 2 extra indexen,0,ja,61.337,0.613,0,61214,0,0
+Schrijven,10.000 titels invoegen,zonder trigger en zonder de 2 extra indexen,1,nee,66.99,0.519,0,61214,0,0
+Schrijven,10.000 titels invoegen,zonder trigger en zonder de 2 extra indexen,2,nee,63.932,0.742,0,61214,0,0
+Schrijven,10.000 titels invoegen,zonder trigger en zonder de 2 extra indexen,3,nee,61.007,0.563,0,61214,0,0
+Schrijven,10.000 titels invoegen,zonder trigger en zonder de 2 extra indexen,4,nee,62.856,0.81,0,61214,0,0
+Schrijven,10.000 titels invoegen,zonder trigger en zonder de 2 extra indexen,5,nee,62.819,0.556,0,61214,0,0
